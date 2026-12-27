@@ -272,7 +272,7 @@ window.size 900 600
 wait frames 6
 state.dump $G/a_resized.json
 screenshot $G/a_resized.png
-window.size 1600 1000
+window.size 1500 900
 wait frames 6
 state.dump $G/a_resized2.json
 screenshot $G/a_resized2.png
@@ -309,7 +309,7 @@ tiled 6000x4000 export with legend + scale bar + cube	a_view_6k	s['export']['ok'
 plane export with legend, scale bar, orientation	a_view_plane	s['export']['ok'] and s['export']['width']==800
 multi-panel figure	a_fig	s['export']['kind']=='figure' and s['export']['ok'] and s['export']['panels']==4
 window.size 900x600: window and HiDPI framebuffer follow	a_resized	s['render']['window_size'][:2]==[900,600] and s['render']['size'][0]==round(900*s['render']['framebuffer_scale']) and s['render']['size'][1]==round(600*s['render']['framebuffer_scale'])
-window.size 1600x1000	a_resized2	s['render']['window_size'][:2]==[1600,1000] and s['render']['size'][0]==round(1600*s['render']['framebuffer_scale'])
+window.size 1500x900	a_resized2	s['render']['window_size'][:2]==[1500,900] and s['render']['size'][0]==round(1500*s['render']['framebuffer_scale'])
 no command errors in session A	a_resized2	s['counters']['errors']==0
 EOS
 chk "$W/a.chk"

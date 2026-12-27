@@ -3,6 +3,7 @@
 # and asserts the state JSON dumped through the hidden hotkey Ctrl+Shift+D ($DICOMVIEW_STATE_FILE).
 # Env: DICOMVIEW, DICOMVIEW_TEST_PROJECT (project dir), GUI_DISPLAY (default :97, Xvfb is started if absent),
 #      OUT (default out/gui_test).  Also works against a real display, e.g. GUI_DISPLAY=:1 GUI_NO_XVFB=1.
+# GUI_ORIGIN="X Y": position of the window (default 0 0; 500 400 with TEST_DISPLAY_EXISTING, see run_all.sh).
 # Windows (Git Bash, logged-in and unlocked desktop): the same suite; xdotool_win.py stands in for xdotool
 # and for the ImageMagick screenshots. Do not use the keyboard or mouse while it runs.
 set -u
@@ -40,6 +41,8 @@ if [ "$DV_WIN" = 0 ] && command -v xdotool >/dev/null; then
     xdotool() {
         local a args=() k pre
         for a in "$@"; do
+            # mouse positions are relative to the viewer window
+            if [ "$a" = mousemove ] && [ -n "${WID:-}" ]; then args+=("$a" --window "$WID"); continue; fi
             k="${a##*+}"; pre="${a%"$k"}"
             case "$k" in
                 F[1-9]|F10) k=$((66 + ${k#F})) ;;
@@ -51,6 +54,9 @@ if [ "$DV_WIN" = 0 ] && command -v xdotool >/dev/null; then
         command xdotool "${args[@]}"
     }
 fi
+# On a real desktop the window stays away from the panel and the hot corners of the screen.
+ORIGIN="${GUI_ORIGIN:-0 0}"
+[ -z "${TEST_DISPLAY_EXISTING:-}" ] || [ "$DV_WIN" = 1 ] || ORIGIN="${GUI_ORIGIN:-500 400}"
 for t in xdotool import python3; do command -v $t >/dev/null || { echo "missing tool $t"; exit 77; }; done
 [ -x "$DICOMVIEW" ] || { echo "no binary $DICOMVIEW"; exit 2; }
 [ -f "$PROJ/project.json" ] || { echo "no test project at $PROJ (run run_cli_tests.sh first)"; exit 77; }
@@ -94,13 +100,14 @@ start_app() { # args to dicomview
     "$DICOMVIEW" --prefs "$W/prefs.json" "$@" > "$APP_LOG" 2>&1 &
     APP_PID=$!
     for i in $(seq 100); do
-        WID=$(xdotool search --name '^dicomview$' 2>/dev/null | head -1)
+        WID=""; WID=$(xdotool search --name '^dicomview$' 2>/dev/null | head -1)
         [ -n "$WID" ] && break
         app_check start
         sleep 0.2
     done
     [ -z "${WID:-}" ] && { echo "FAIL: window did not appear"; cat "$W"/app_*.log; exit 1; }
-    xdotool windowmove "$WID" 0 0
+    # shellcheck disable=SC2086
+    xdotool windowmove "$WID" $ORIGIN
     xdotool windowfocus "$WID" 2>/dev/null
     xdotool mousemove 640 400
     # wait for the project to finish loading
@@ -127,11 +134,19 @@ dump() { # name
     app_check "$1"
     rm -f "$DICOMVIEW_STATE_FILE"
     xdotool key ctrl+shift+d
-    for i in $(seq 60); do [ -s "$DICOMVIEW_STATE_FILE" ] && break; app_check "$1"; sleep 0.1; done
+    # one frame of software volume rendering can take several seconds on a slow machine
+    for i in $(seq 600); do
+        [ -s "$DICOMVIEW_STATE_FILE" ] && break
+        [ $((i % 150)) -ne 0 ] || xdotool key ctrl+shift+d
+        app_check "$1"; sleep 0.1
+    done
     sleep 0.05
     cp -f "$DICOMVIEW_STATE_FILE" "$G/$1.json" 2>/dev/null
 }
-snap() { import -window root "$G/$1.png" 2>/dev/null; cp -f "$G/$1.png" "$OUT/gui_$1.png" 2>/dev/null; }
+snap() { # on a real desktop only the viewer window, not the other windows of the user
+    local w=root; [ "$ORIGIN" = "0 0" ] || w="$WID"
+    import -window "$w" "$G/$1.png" 2>/dev/null; cp -f "$G/$1.png" "$OUT/gui_$1.png" 2>/dev/null
+}
 key() { xdotool key "$@"; sleep 0.3; }
 
 # --- synchronisation with the render loop. ImGui consumes queued input about one event per frame, and a
