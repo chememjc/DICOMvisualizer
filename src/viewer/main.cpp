@@ -348,6 +348,9 @@ int main(int argc, char** argv) {
         }
 #endif
     };
+#ifdef __APPLE__
+    glfwInitHint(GLFW_COCOA_CHDIR_RESOURCES, GLFW_FALSE);   // in the app bundle: keep the working directory
+#endif
     if (!glfwInit()) { primeFallback(); std::fprintf(stderr, "dicomview: glfwInit failed (no display? try --headless or xvfb-run)\n"); return 2; }
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
