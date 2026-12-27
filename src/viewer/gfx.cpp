@@ -1189,7 +1189,37 @@ void gfx_render_scene_into(App& a, int W, int H, bool transparentBg) {
     }
 }
 
+// Depth read-back from a multisampled window is up to the driver (some return 0): a frame with a pending
+// pick is first drawn into a single-sample framebuffer of the same size, where handle_pick reads it.
+static void pick_offscreen(App& a, int W, int H) {
+    static GLuint fbo = 0, color = 0, depth = 0;
+    static int fw = 0, fh = 0;
+    GLint target = 0, samples = 0;
+    glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &target);
+    glGetIntegerv(GL_SAMPLE_BUFFERS, &samples);
+    if (!samples) return;
+    if (!fbo) {
+        glGenFramebuffers(1, &fbo);
+        glGenRenderbuffers(1, &color);
+        glGenRenderbuffers(1, &depth);
+    }
+    glBindFramebuffer(GL_FRAMEBUFFER, fbo);
+    if (W != fw || H != fh) {
+        glBindRenderbuffer(GL_RENDERBUFFER, color);
+        glRenderbufferStorage(GL_RENDERBUFFER, GL_RGBA8, W, H);
+        glBindRenderbuffer(GL_RENDERBUFFER, depth);
+        glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT24, W, H);
+        glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_RENDERBUFFER, color);
+        glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, depth);
+        fw = W;
+        fh = H;
+    }
+    gfx_render_scene_into(a, W, H, false);
+    glBindFramebuffer(GL_FRAMEBUFFER, (GLuint)target);
+}
+
 void gfx_render_scene(App& a) {
+    if (a.pickReq) pick_offscreen(a, std::max(1, a.viewW), std::max(1, a.viewH));
     gfx_render_scene_into(a, std::max(1, a.viewW), std::max(1, a.viewH), false);
 }
 

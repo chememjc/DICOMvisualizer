@@ -84,7 +84,22 @@ hybrid graphics: on Linux with an NVIDIA GPU, dicomview re-executes itself with 
 )TXT";
 
 // ------------------------------------------------------------------ GLFW callbacks
+#ifdef _WIN32
+extern "C" __declspec(dllimport) short __stdcall GetKeyState(int vk);
+
+// With NumLock on, Windows releases Shift for the duration of a keypad key and reports the key as the cursor
+// key printed on it (Shift + keypad 8 = Up). GLFW still names the keypad key, so this pair means "Shift is held".
+static bool keypad_shift_held(int key) {
+    static const int cursor[10] = {0x2D, 0x23, 0x28, 0x22, 0x25, 0x0C, 0x27, 0x24, 0x26, 0x21};   // VK codes of keypad 0..9
+    if (key < GLFW_KEY_KP_0 || key > GLFW_KEY_KP_9 || !(GetKeyState(0x90) & 1)) return false;    // 0x90: NumLock
+    return GetKeyState(cursor[key - GLFW_KEY_KP_0]) < 0;
+}
+#endif
+
 static void cb_key(GLFWwindow* w, int key, int sc, int action, int mods) {
+#ifdef _WIN32
+    if (keypad_shift_held(key)) mods |= GLFW_MOD_SHIFT;
+#endif
     ImGui_ImplGlfw_KeyCallback(w, key, sc, action, mods);
     if (!g_app || (action != GLFW_PRESS && action != GLFW_REPEAT)) return;
     ImGuiIO& io = ImGui::GetIO();

@@ -218,6 +218,9 @@ jobs:
         run: python packaging/windows/make_zip.py build dist vcpkg/installed/x64-windows-static-release/share --cuda
       - uses: actions/upload-artifact@v7
         with: { name: package-windows-x64, path: dist/*, if-no-files-found: error }
+      - name: Desktop size for the GUI suite
+        shell: powershell
+        run: Set-DisplayResolution -Width 1920 -Height 1080 -Force
       - name: CLI and GUI suites on the packaged programs (software OpenGL)
         run: |
           python -m zipfile -e dist/*.zip pkg
