@@ -106,12 +106,8 @@ jobs:
       - name: CLI and GUI suites on the AppImage
         run: |
           chmod +x dist/*.AppImage tools-bin/*
-          ln -s "$(ls "$PWD"/dist/*.AppImage)" dicomview
-          ln -s "$(ls "$PWD"/dist/*.AppImage)" dicomproc
-          ./dicomview --version; ./dicomproc --version
-          export DICOMVIEW="$PWD/dicomview" DICOMPROC="$PWD/dicomproc" TEST_VIEWER_CORE="$PWD/tools-bin/test_viewer_core"
           export DICOMVIEW_TEST_DICOM="$PWD/testdata/mr_tspine_01" DICOMVIEW_TEST_CT="$PWD/testdata/ct_foot_01"
-          tests/gui/run_all.sh
+          tests/gui/run_appimage.sh dist/*.AppImage tools-bin/test_viewer_core
       - uses: actions/upload-artifact@v7
         if: always()
         with: { name: "gui-results-${{ matrix.os }}", path: out/gui_test, retention-days: 7 }
@@ -170,6 +166,7 @@ jobs:
           export TEST_VIEWER_CORE="$PWD/build/tests/test_viewer_core"
           export DICOMVIEW_TEST_DICOM="$PWD/testdata/mr_tspine_01" DICOMVIEW_TEST_CT="$PWD/testdata/ct_foot_01"
           "$DICOMVIEW" --headless -v --no-prefs --cmd "echo ok"
+          export MAC_GUI_SOFTWARE=1   # the runners have no graphics hardware
           tests/gui/run_all.sh
       - uses: actions/upload-artifact@v7
         if: always()
@@ -227,6 +224,7 @@ jobs:
           dir="$(ls -d "$PWD"/pkg/*/)"
           curl -fsSL --retry 5 -o mesa.7z "$MESA_URL" && 7z x -y -omesa mesa.7z >/dev/null
           cp mesa/x64/opengl32.dll mesa/x64/libgallium_wgl.dll "$dir"
+          export GALLIUM_DRIVER=llvmpipe   # else Mesa may choose the Direct3D 12 software device of the runner
           export DICOMVIEW="${dir}dicomview.exe" DICOMPROC="${dir}dicomproc.exe"
           export TEST_VIEWER_CORE="$PWD/build/tests/test_viewer_core.exe"
           export DICOMVIEW_TEST_DICOM="$PWD/testdata/mr_tspine_01" DICOMVIEW_TEST_CT="$PWD/testdata/ct_foot_01"

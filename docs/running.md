@@ -83,7 +83,8 @@ has not been tested on Windows hardware yet; `--no-gpu` switches it off in both 
 **No OpenGL 3.3** (some virtual machines and remote desktops): "cannot create an OpenGL 3.3 core window"
 means that the graphics driver is too old. Copy `opengl32.dll` and `libgallium_wgl.dll` from the `x64`
 folder of [Mesa for Windows](https://github.com/pal1000/mesa-dist-win/releases) next to `dicomview.exe`
-to use software rendering.
+to use software rendering. If the viewer then fails, set the environment variable `GALLIUM_DRIVER` to
+`llvmpipe` to choose the software renderer of Mesa.
 
 ## First steps
 

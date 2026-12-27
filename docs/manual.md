@@ -995,6 +995,7 @@ ctest --test-dir build -R viewer_cli_gui          # GUI suites (Xvfb)
 - `viewer_cli_gui` runs `tests/gui/run_all.sh`: the scripted viewer suite (`run_cli_tests.sh`, every
   command through the state dump) and the interactive suite (`run_gui_tests.sh`, real key and mouse
   events with xdotool on a private Xvfb display).
+- `tests/gui/run_appimage.sh APPIMAGE TEST_VIEWER_CORE` runs the same two suites on a packaged AppImage.
 - Public test data: `python3 tools/fetch_testdata.py` downloads the studies listed in
   `tools/testdata_items.json` into `testdata/<alias>` (`--list`, `--only ALIAS`, `--verify`).
 - macOS: builds and CLI tests over SSH with `tools/mac_sync_build.sh` (section 2), GUI testing on the Mac

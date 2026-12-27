@@ -13,6 +13,8 @@
 # Env: DICOMVIEW, DICOMPROC, TEST_VIEWER_CORE, DICOMVIEW_TEST_DICOM (MR study), DICOMVIEW_TEST_CT (CT study),
 #      OUT (default out/gui_test; results in $OUT/gui_mac), DICOMVIEW_TEST_TMP (default out/tmp_test, shared with
 #      run_cli_tests.sh: projects cache/ ct/ synth/ are reused), DV_TEST_TIMEOUT (seconds per viewer run),
+#      MAC_GUI_SOFTWARE=1 = the viewer uses the slow Apple software renderer (virtual machine without a GPU),
+#      part 1 with coarse volume rays, part 2 skipped,
 #      MAC_GUI_NO_INPUT=1 skips part 2, MAC_GUI_PARTS=1 / 2 runs one part only, MAC_GUI_SERIES_DIR = small DICOM study for the series picker.
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -93,8 +95,10 @@ fi
 HAVE_CT=0; [ -f "$CTP/project.json" ] && HAVE_CT=1
 SERIES_DIR="${MAC_GUI_SERIES_DIR:-$ROOT/testdata/mr_knee_01}"
 
+# MAC_GUI_SOFTWARE=1: the same checks with coarse volume rays and fewer triangles on the screen
+TRIS=1500000; [ -z "${MAC_GUI_SOFTWARE:-}" ] || TRIS=150000
 cat > "$W/prefs.json" <<EOF
-{"screenshot.dir": "$W/shots", "view.max_display_tris": 1500000}
+{"screenshot.dir": "$W/shots", "view.max_display_tris": $TRIS}
 EOF
 
 PARTS="${MAC_GUI_PARTS:-12}"
@@ -103,6 +107,7 @@ if [ "${PARTS#*1}" != "$PARTS" ]; then
 win_session() { # NAME PATH SCRIPT [extra dicomview args]: one visible window, the script ends with quit
     local name="$1" path="$2" script="$3"; shift 3
     echo "quit" >> "$script"
+    if [ -n "${MAC_GUI_SOFTWARE:-}" ]; then { echo "volume.quality 0.25 0.2"; cat "$script"; } > "$script.soft"; script="$script.soft"; fi
     tmo "$TMO" "$DICOMVIEW" --window --prefs "$W/prefs.json" --size 1280x800 -v "$@" --script "$script" "$path" > "$G/$name.log" 2>&1
     local rc=$?
     kill_viewers
@@ -636,6 +641,7 @@ start_app() { # PATH
     tmo "$TMO" "$DICOMVIEW" --window --prefs "$W/prefs.json" --size 1280x800 -v --repl "$1" < "$FIFO" > "$G/input_$(basename "$1").log" 2>&1 &
     APP_PID=$!
     exec 3> "$FIFO"
+    [ -z "${MAC_GUI_SOFTWARE:-}" ] || send "volume.quality 0.25 0.2"
     until_state "not s['job']['busy'] and (s['project']['has_project'] or s['project']['kind'] in ('volume','mesh'))" 300 || { bad "window did not load $1"; return 1; }
     # $! is the timeout wrapper; System Events needs the pid of the viewer itself
     local vp; vp=$(pgrep -n -x dicomview); [ -n "$vp" ] && WIN_PID=$vp || WIN_PID=$APP_PID
@@ -658,7 +664,9 @@ stop_app() { send "quit"; exec 3>&-; wait "$APP_PID" 2>/dev/null; APP_PID=""; ki
 
 INPUT_OK=0
 screen_locked() { ioreg -n Root -d1 2>/dev/null | grep -q '"CGSSessionScreenIsLocked"=Yes'; }
-if [ -n "${MAC_GUI_NO_INPUT:-}" ] || [ "${PARTS#*2}" = "$PARTS" ]; then
+if [ -n "${MAC_GUI_SOFTWARE:-}" ]; then
+    skip "real keyboard / mouse input: the software renderer is too slow to answer synthetic events in time"
+elif [ -n "${MAC_GUI_NO_INPUT:-}" ] || [ "${PARTS#*2}" = "$PARTS" ]; then
     skip "real keyboard / mouse input (MAC_GUI_NO_INPUT set or MAC_GUI_PARTS without 2)"
 elif screen_locked; then
     skip "real keyboard / mouse input: the desktop session is locked (windows still render, but macOS does not"

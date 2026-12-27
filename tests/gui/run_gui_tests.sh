@@ -34,6 +34,23 @@ if [ "$DV_WIN" = 1 ]; then
     # the mouse cannot leave the screen: the whole 1280x800 window has to be on it
     if [ "$SW" -lt 1280 ] || [ "$SH" -lt 800 ]; then echo "FAIL desktop is ${SW}x${SH}, the GUI suite needs 1280x800 or larger"; exit 1; fi
 fi
+if [ "$DV_WIN" = 0 ] && command -v xdotool >/dev/null; then
+    # With xkb-data 2.46 (Ubuntu 26.04) xdotool presses Alt together with function and keypad keys given by
+    # name. Their keycodes (evdev, the same on Xvfb and Xorg) leave nothing to guess.
+    xdotool() {
+        local a args=() k pre
+        for a in "$@"; do
+            k="${a##*+}"; pre="${a%"$k"}"
+            case "$k" in
+                F[1-9]|F10) k=$((66 + ${k#F})) ;;
+                F11) k=95 ;; F12) k=96 ;;
+                KP_Add) k=86 ;; KP_Subtract) k=82 ;; KP_Multiply) k=63 ;; KP_Divide) k=106 ;;
+            esac
+            args+=("$pre$k")
+        done
+        command xdotool "${args[@]}"
+    }
+fi
 for t in xdotool import python3; do command -v $t >/dev/null || { echo "missing tool $t"; exit 77; }; done
 [ -x "$DICOMVIEW" ] || { echo "no binary $DICOMVIEW"; exit 2; }
 [ -f "$PROJ/project.json" ] || { echo "no test project at $PROJ (run run_cli_tests.sh first)"; exit 77; }

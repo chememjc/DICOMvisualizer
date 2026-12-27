@@ -46,6 +46,9 @@ The release app uses static libraries from vcpkg instead: `packaging/get_vcpkg.s
 `arm64-osx-release`), then configure with the vcpkg toolchain file as in `.github/workflows/build.yml` and run
 `packaging/macos/make_app.sh`.
 
+`packaging/vcpkg-ports` holds two changed vcpkg ports: GDCM with the current CharLS library, and GLFW with a
+fallback to the software OpenGL renderer of macOS when there is no graphics hardware (virtual machines).
+
 ## Windows
 
 Visual Studio 2022 (or its Build Tools) with the C++ workload, Git and Python 3. In a

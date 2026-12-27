@@ -42,6 +42,10 @@ Processes started over SSH can open windows when the same user is logged in to t
 `launchctl print gui/$(id -u)` first and skip (exit 77) without a desktop session. Do not use the Mac while
 the GUI suite runs: it brings its window to the front and sends key presses and mouse events to it.
 
+The release app also works in a virtual machine without graphics hardware, such as the GitHub Actions
+runners: it then uses the Apple software renderer (`dicomview -v` prints the renderer). This is slower. `MAC_GUI_SOFTWARE=1` adapts the window suite: coarser volume rays, and
+the keyboard and mouse part is skipped, because the window answers too slowly. Run that part on a Mac with a GPU.
+
 ### Running everything from Linux
 
 ```
