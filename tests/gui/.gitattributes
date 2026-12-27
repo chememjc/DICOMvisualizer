@@ -1,0 +1,4 @@
+# the test scripts are run by bash, also on Windows: keep LF line ends in every checkout
+*.sh text eol=lf
+*.inc text eol=lf
+*.py text eol=lf

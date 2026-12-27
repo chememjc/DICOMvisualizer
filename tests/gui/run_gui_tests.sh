@@ -3,9 +3,14 @@
 # and asserts the state JSON dumped through the hidden hotkey Ctrl+Shift+D ($DICOMVIEW_STATE_FILE).
 # Env: DICOMVIEW, DICOMVIEW_TEST_PROJECT (project dir), GUI_DISPLAY (default :97, Xvfb is started if absent),
 #      OUT (default out/gui_test).  Also works against a real display, e.g. GUI_DISPLAY=:1 GUI_NO_XVFB=1.
+# Windows (Git Bash, logged-in and unlocked desktop): the same suite; xdotool_win.py stands in for xdotool
+# and for the ImageMagick screenshots. Do not use the keyboard or mouse while it runs.
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/../.." && pwd)"
+. "$HERE/win_compat.sh"
+host_paths HERE ROOT DICOMVIEW DICOMPROC TEST_VIEWER_CORE DICOMVIEW_TEST_DICOM DICOMVIEW_TEST_CT \
+    OUT DICOMVIEW_TEST_TMP DICOMVIEW_TEST_PROJECT DICOMVIEW_TEST_VOLUME
 DICOMVIEW="${DICOMVIEW:-$ROOT/build/dicomview}"
 OUT="${OUT:-$ROOT/out/gui_test}"
 TMP="${DICOMVIEW_TEST_TMP:-$ROOT/out/tmp_test}"
@@ -16,10 +21,19 @@ CTP="$TMP/ct"
 BIN_DIR="$(cd "$(dirname "$DICOMVIEW")" 2>/dev/null && pwd)"
 DICOMPROC="${DICOMPROC:-$BIN_DIR/dicomproc}"
 VCORE="${TEST_VIEWER_CORE:-$BIN_DIR/tests/test_viewer_core}"
+host_paths BIN_DIR DICOMPROC VCORE
 G="$OUT/gui"          # state JSON + screenshots (kept)
 W="$TMP/guiwork"      # logs, prefs, screenshots made by F12 (removed at the end)
 export DICOMVIEW_NO_PRIME=1
 export DISPLAY="${GUI_DISPLAY:-:97}"
+if [ "$DV_WIN" = 1 ]; then
+    xdotool() { command "$DV_PYTHON" -I "$HERE/xdotool_win.py" "$@"; }   # prints LF, no CR filter needed
+    import() { xdotool screenshot "${!#}"; }                        # import -window root FILE
+    GUI_NO_XVFB=1
+    read -r SW SH < <(xdotool getdisplaygeometry) || { echo "no interactive desktop"; exit 77; }
+    # the mouse cannot leave the screen: the whole 1280x800 window has to be on it
+    if [ "$SW" -lt 1280 ] || [ "$SH" -lt 800 ]; then echo "FAIL desktop is ${SW}x${SH}, the GUI suite needs 1280x800 or larger"; exit 1; fi
+fi
 for t in xdotool import python3; do command -v $t >/dev/null || { echo "missing tool $t"; exit 77; }; done
 [ -x "$DICOMVIEW" ] || { echo "no binary $DICOMVIEW"; exit 2; }
 [ -f "$PROJ/project.json" ] || { echo "no test project at $PROJ (run run_cli_tests.sh first)"; exit 77; }
@@ -46,19 +60,26 @@ if [ -z "${GUI_NO_XVFB:-}" ] && ! xdotool getdisplaygeometry >/dev/null 2>&1; th
 fi
 export DICOMVIEW_STATE_FILE="$W/state_live.json"
 APP_PID=""
-cleanup() { [ -n "$APP_PID" ] && kill "$APP_PID" 2>/dev/null; [ -n "$XVFB_PID" ] && kill "$XVFB_PID" 2>/dev/null; }
+cleanup() {
+    [ -n "$APP_PID" ] && kill "$APP_PID" 2>/dev/null
+    [ -n "$XVFB_PID" ] && kill "$XVFB_PID" 2>/dev/null
+    [ "$DV_WIN" = 1 ] && xdotool keyup ctrl shift alt 2>/dev/null   # nothing stays pressed on a real desktop
+    return 0
+}
 trap cleanup EXIT
 
 PASS=0; FAIL=0
 echo '{"screenshot.dir": "'"$W"'/shots", "view.max_display_tris": 150000}' > "$W/prefs.json"
 
 start_app() { # args to dicomview
-    pkill -f -- "--prefs $W/prefs.json" 2>/dev/null; sleep 0.3   # stale instances from an aborted run would steal xdotool input
-    "$DICOMVIEW" --prefs "$W/prefs.json" "$@" > "$W/app_$(basename "$1").log" 2>&1 &
+    kill_viewers "--prefs $W/prefs.json"; sleep 0.3   # stale instances from an aborted run would steal xdotool input
+    APP_LOG="$W/app_$(basename "$1").log"
+    "$DICOMVIEW" --prefs "$W/prefs.json" "$@" > "$APP_LOG" 2>&1 &
     APP_PID=$!
     for i in $(seq 100); do
         WID=$(xdotool search --name '^dicomview$' 2>/dev/null | head -1)
         [ -n "$WID" ] && break
+        app_check start
         sleep 0.2
     done
     [ -z "${WID:-}" ] && { echo "FAIL: window did not appear"; cat "$W"/app_*.log; exit 1; }
@@ -74,10 +95,22 @@ start_app() { # args to dicomview
     xdotool mousemove 640 400
 }
 
+app_check() { # STEP: a viewer that died on its own ends the run at once (instead of every later dump timing out)
+    [ -z "$APP_PID" ] && return 0
+    kill -0 "$APP_PID" 2>/dev/null && return 0
+    local rc=0
+    wait "$APP_PID" 2>/dev/null || rc=$?
+    echo "FAIL the viewer exited unexpectedly (status $rc) at step $1; last lines of its log:"
+    tail -n 20 "$APP_LOG"
+    APP_PID=""
+    echo "GUI TESTS: aborted"
+    exit 1
+}
 dump() { # name
+    app_check "$1"
     rm -f "$DICOMVIEW_STATE_FILE"
     xdotool key ctrl+shift+d
-    for i in $(seq 60); do [ -s "$DICOMVIEW_STATE_FILE" ] && break; sleep 0.1; done
+    for i in $(seq 60); do [ -s "$DICOMVIEW_STATE_FILE" ] && break; app_check "$1"; sleep 0.1; done
     sleep 0.05
     cp -f "$DICOMVIEW_STATE_FILE" "$G/$1.json" 2>/dev/null
 }
@@ -129,7 +162,7 @@ drag() { # BUTTON: drag 500,400 -> 640,450 in steps of a few frames (held modifi
     xdotool mouseup "$1"; idle 3
 }
 
-stop_app() { kill "$APP_PID" 2>/dev/null; wait "$APP_PID" 2>/dev/null; APP_PID=""; sleep 0.5; }
+stop_app() { app_check stop; kill "$APP_PID" 2>/dev/null; wait "$APP_PID" 2>/dev/null; APP_PID=""; sleep 0.5; }
 
 # ============================================================== session 1: project, keys + mouse
 start_app "$PROJ" -v
@@ -251,7 +284,8 @@ key KP_5; wf 2
 xdotool keydown ctrl; xdotool click 4; idle 2; xdotool click 4; idle 2; xdotool keyup ctrl; wf 3
 dump mo_ctrl_wheel
 key r
-xdotool mousemove 640 600; wf 3; xdotool click --repeat 2 --delay 80 1; wf 3
+# the window centre: the reset camera looks at the scene centre, so every study has a surface under it
+xdotool mousemove 640 400; wf 3; xdotool click --repeat 2 --delay 80 1; wf 3
 dump mo_dblclick
 snap final
 stop_app
@@ -405,7 +439,7 @@ ctrl+left drag rotates plane not camera	mo_ctrl_left	not vnear(s['plane']['norma
 wheel zooms in	mo_wheel_in	s['camera']['distance']<d['mo0']['camera']['distance']
 wheel zooms out	mo_wheel_out	s['camera']['distance']>d['mo_wheel_in']['camera']['distance']
 ctrl+wheel moves plane along normal	mo_ctrl_wheel	abs(dot(sub(s['plane']['center'],d['k_reset']['plane']['center']),s['plane']['normal']))>0.5
-double-click recenters on picked point	mo_dblclick	not vnear(s['camera']['target'],d['mo0']['camera']['target'],0.01) and s['probe']['valid']
+double-click recenters on picked point	mo_dblclick	not vnear(s['camera']['target'],d['mo0']['camera']['target'],0.01) and s['probe']['valid'] and 'outside volume' not in s['probe']['text']
 volume-only: G keeps gray (no labels)	v_g	s['slice']['mode']=='gray' and not s['project']['has_labels']
 volume-only: Ctrl+S reaches project.save (refused)	v_save	s['counters']['errors']>=1
 V: mesh -> volume	s3_v1	s['volume']['display']=='volume' and s['volume']['visible']

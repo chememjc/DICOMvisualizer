@@ -17,8 +17,10 @@ img_opaque() { $IMG opaque "$1" 2>/dev/null; }
 color_count() { $IMG color_count "$1" "$2" "$3" "$4" "$5" 2>/dev/null || echo 0; }
 # number of differing pixels of two equally sized images inside a crop
 diff_count() { $IMG diff_count "$1" "$2" "$3" 2>/dev/null; }
-model_items() { "$VCORE" read_model "$1" 2>/dev/null | awk '/^items/ {print $2}'; }
-model_has() { "$VCORE" read_model "$1" 2>/dev/null | grep -q "^item $2 "; }
+# (tr: the Windows programs end their lines with CR LF)
+read_model() { "$VCORE" read_model "$1" 2>/dev/null | tr -d '\r'; }
+model_items() { read_model "$1" | awk '/^items/ {print $2}'; }
+model_has() { read_model "$1" | grep -q "^item $2 "; }
 tissue_rgb() { # project tissue -> "r g b"
     python3 -I -c "
 import json,sys
@@ -242,7 +244,7 @@ expect_file "labels_edit.nii.gz written" "$SYN/labels_edit.nii.gz"
 expect_file "labels_edit sidecar written" "$SYN/labels_edit.nii.gz.json"
 check "isolated GLB re-imports with one item" "[ \"\$(model_items $X/iso.glb)\" = 1 ] && model_has $X/iso.glb isolated"
 check "ROI STL export (per tissue file) re-imports" "[ \"\$(model_items $X/roi_marrow_fatty.stl)\" = 1 ]"
-zmax=$("$VCORE" read_model "$X/roi_marrow_fatty.stl" 2>/dev/null | awk '/^bounds/ {print $7}')
+zmax=$(read_model "$X/roi_marrow_fatty.stl" | awk '/^bounds/ {print $7}')
 check "ROI export stays inside the box (z max $zmax <= -8)" "python3 -I -c 'import sys; sys.exit(0 if float(\"${zmax:-99}\") <= -8.0 else 1)'"
 # reload: the edit layer is re-applied
 $RUNS "$SYN" --dump-state "$D/sy_reload.json" > "$W/sy_reload.log" 2>&1
@@ -457,13 +459,13 @@ check "export stl --merge: one file" "[ \"\$(model_items $X/m_merged.stl)\" = 1 
 check "export glb keeps tissue names" "model_has $X/m_all.glb marrow_fatty && model_has $X/m_all.glb csf"
 "$P" export "$SYN" --out "$X/m_face.glb" --orient facing --tissues csf > "$W/pe_f.log" 2>&1
 "$P" export "$SYN" --out "$X/m_scan.glb" --orient scanner --tissues csf > "$W/pe_s.log" 2>&1
-b1=$("$VCORE" read_model "$X/m_face.glb" | awk '/^bounds/ {print $3}'); b2=$("$VCORE" read_model "$X/m_scan.glb" | awk '/^bounds/ {print $6}')
+b1=$(read_model "$X/m_face.glb" | awk '/^bounds/ {print $3}'); b2=$(read_model "$X/m_scan.glb" | awk '/^bounds/ {print $6}')
 check "glTF facing +Z mirrors y (y0 facing $b1 = -y1 scanner $b2)" "python3 -I -c 'import sys; sys.exit(0 if abs(float(\"${b1:-0}\")+float(\"${b2:-1}\"))<0.05 else 1)'"
 "$P" export "$SYN" --out "$X/m_m.obj" --units m --frame lps --tissues csf --full --smooth 5 --decimate 0.5 > "$W/pe_o.log" 2>&1
 expect_rc "export --units m --frame lps --full --smooth --decimate" 0 $?
 check "OBJ in metres, LPS frame (header)" "grep -q '^# units m frame LPS' $X/m_m.obj"
 "$P" export "$SYN" --out "$X/m_roi.ply" --roi -20,-20,-40,20,20,-9 --tissues marrow_fatty > "$W/pe_r.log" 2>&1
-zr=$("$VCORE" read_model "$X/m_roi.ply" | awk '/^bounds/ {print $7}')
+zr=$(read_model "$X/m_roi.ply" | awk '/^bounds/ {print $7}')
 check "export --roi crops (z max $zr)" "python3 -I -c 'import sys; sys.exit(0 if float(\"${zr:-99}\") <= -8.0 else 1)'"
 "$P" export "$SYN" --out "$X/m_iso.3mf" --seed 0,-2,-16 > "$W/pe_i.log" 2>&1
 check "export --seed (isolated only) re-imports" "[ \"\$(model_items $X/m_iso.3mf)\" = 1 ] && model_has $X/m_iso.3mf isolated"

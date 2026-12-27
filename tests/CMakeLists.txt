@@ -139,6 +139,19 @@ if(TARGET dicomview)
     add_test(NAME viewer_cli_gui COMMAND ${CMAKE_SOURCE_DIR}/tests/gui/run_all.sh)
     set_tests_properties(viewer_cli_gui PROPERTIES TIMEOUT 5400 SKIP_RETURN_CODE 77 RUN_SERIAL TRUE
                          ENVIRONMENT "DICOMVIEW=$<TARGET_FILE:dicomview>;DICOMVIEW_TEST_DICOM=${DV_TEST_DICOM_DIR};DICOMPROC=$<TARGET_FILE:dicomproc>;TEST_VIEWER_CORE=$<TARGET_FILE:test_viewer_core>")
+  elseif(WIN32 AND TARGET dicomproc)
+    # Windows: the same two suites in Git Bash (the bash of Git, not the WSL launcher in System32), on the
+    # desktop of the logged-in user; registered only when Git for Windows is found
+    find_package(Git QUIET)
+    if(GIT_EXECUTABLE)
+      get_filename_component(_dv_git_dir "${GIT_EXECUTABLE}" DIRECTORY)
+      find_program(DICOMVIEW_GIT_BASH bash PATHS "${_dv_git_dir}/../bin" "${_dv_git_dir}/../../bin" NO_DEFAULT_PATH)
+    endif()
+    if(DICOMVIEW_GIT_BASH)
+      add_test(NAME viewer_cli_gui COMMAND ${DICOMVIEW_GIT_BASH} ${CMAKE_SOURCE_DIR}/tests/gui/run_all.sh)
+      set_tests_properties(viewer_cli_gui PROPERTIES TIMEOUT 5400 SKIP_RETURN_CODE 77 RUN_SERIAL TRUE
+                           ENVIRONMENT "DICOMVIEW=$<TARGET_FILE:dicomview>;DICOMVIEW_TEST_DICOM=${DV_TEST_DICOM_DIR};DICOMPROC=$<TARGET_FILE:dicomproc>;TEST_VIEWER_CORE=$<TARGET_FILE:test_viewer_core>")
+    endif()
   endif()
 endif()
 

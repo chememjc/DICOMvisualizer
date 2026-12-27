@@ -49,7 +49,7 @@ def main():
     for f in os.listdir(dirn):
         if f.endswith(".json"):
             try:
-                with open(os.path.join(dirn, f)) as fh:
+                with open(os.path.join(dirn, f), encoding="utf-8") as fh:
                     states[f[:-5]] = json.load(fh)
             except Exception:
                 pass

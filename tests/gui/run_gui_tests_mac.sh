@@ -779,7 +779,8 @@ if [ "$INPUT_OK" = 1 ]; then
     code 87
     inp scroll 640 400 2 ctrl; dump mo_ctrl_wheel
     key r
-    inp dbl 640 600; dump mo_dblclick
+    # the window centre: the reset camera looks at the scene centre, so every study has a surface under it
+    inp dbl 640 400; dump mo_dblclick
     snap i_final
     code 12 cmd; sleep 2         # Cmd+Q (macOS application menu Quit)
     if kill -0 "$APP_PID" 2>/dev/null; then bad "Cmd+Q did not quit"; stop_app; else ok "Cmd+Q quits through the macOS application menu"; exec 3>&-; wait "$APP_PID" 2>/dev/null; APP_PID=""; fi

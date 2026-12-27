@@ -7,9 +7,13 @@
 # Every prerequisite (MR + CT projects, the T2 volume, the synthetic project) is created here.
 # Portable: Linux (Xvfb or a DISPLAY) and macOS (logged-in desktop session, hidden GLFW window; BSD userland,
 # system python3, no ImageMagick: image checks use tests/gui/imgtool.py). DV_TEST_TIMEOUT = seconds per run.
+# Windows: Git Bash in a logged-in desktop session (win_compat.sh: C:/ paths, junctions instead of links).
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/../.." && pwd)"
+. "$HERE/win_compat.sh"
+host_paths HERE ROOT DICOMVIEW DICOMPROC TEST_VIEWER_CORE DICOMVIEW_TEST_DICOM DICOMVIEW_TEST_CT DICOMVIEW_TEST_EXT \
+    OUT DICOMVIEW_TEST_TMP DICOMVIEW_TEST_PROJECT DICOMVIEW_TEST_VOLUME
 DICOMVIEW="${DICOMVIEW:-$ROOT/build/dicomview}"
 DICOM="${DICOMVIEW_TEST_DICOM:-$ROOT/dicom}"
 OUT="${OUT:-$ROOT/out/gui_test}"
@@ -19,6 +23,7 @@ VOL="${DICOMVIEW_TEST_VOLUME:-$TMP/volumes/t2.nii.gz}"
 BIN_DIR="$(cd "$(dirname "${DICOMVIEW:-$ROOT/build/dicomview}")" 2>/dev/null && pwd)"
 DICOMPROC="${DICOMPROC:-$BIN_DIR/dicomproc}"
 VCORE="${TEST_VIEWER_CORE:-$BIN_DIR/tests/test_viewer_core}"
+host_paths BIN_DIR DICOMPROC VCORE
 D="$OUT/cli"          # state JSON + screenshots (kept)
 W="$TMP/work"         # scripts, logs, exports (removed at the end)
 mkdir -p "$D" "$W/exp"
@@ -88,6 +93,11 @@ $RUN --cmd "plane.rotate x 5" > "$W/bad2.log" 2>&1; expect_rc "bad argument -> n
 $RUN --cmd "echo ok" > "$W/ok.log" 2>&1; expect_rc "good command -> zero exit" 0 $?
 
 # ---------------------------------------------------------------- 2. plane / clip / slice (project)
+# world point of the probe test and the preset to return to after config.preset: both from the project itself
+$RUN "$PROJ" --dump-state "$D/scene.json" > "$W/scene.log" 2>&1
+expect_rc "project state for the data-dependent commands" 0 $?
+CENTER=$(python3 -I -c "import json,sys; print(*json.load(open(sys.argv[1]))['project']['scene_center'])" "$D/scene.json")
+PRESET=$(python3 -I -c "import json,sys; print(json.load(open(sys.argv[1]))['project']['preset'])" "$D/scene.json")
 cat > "$W/a.txt" <<EOS
 state.dump $D/a0.json
 plane.rotate u 5
@@ -170,7 +180,7 @@ slice.maskbody 0
 state.dump $D/s_mask0.json
 slice.maskbody 1
 state.dump $D/s_mask1.json
-probe 0 35 5
+probe $CENTER
 state.dump $D/s_probe.json
 plane.reset
 probe.inset 0.5 0.5
@@ -184,7 +194,7 @@ cat > "$W/a.chk" <<'EOS'
 initial plane sagittal, clip off, default view	a0	s['plane']['base']=='sagittal' and vnear(s['plane']['normal'],[1,0,0]) and s['clip']['mode']=='off' and s['camera']['view']=='default'
 legend lists only visible tissues that have voxels	a0	all(T(n)['voxels']>0 and T(n)['visible'] for n in s['legend']) and len(s['legend'])>0
 meshes capped at 400k triangles per tissue	a0	all(t['triangles']<=420000 for t in s['tissues'])
-default visibility	a0	all(T(n)['visible'] for n in ['csf','spinal_cord','cauda_equina','disc_nucleus','disc_annulus','marrow_fatty','marrow_edema','fluid','vessels']) and not any(T(n)['visible'] for n in ['low_signal','fat','muscle','viscera','background'])
+default visibility	a0	all(t['visible']==(t['name'] not in ['low_signal','fat','muscle','viscera','soft_tissue','background']+(['marrow_edema'] if s['project']['preset']=='mr_spine_cervicothoracic' else [])) for t in s['tissues']) and set(['csf','spinal_cord','marrow_fatty','marrow_edema','fluid','fat','muscle','background'])<=set(t['name'] for t in s['tissues'])
 initial state has tissues and labels	a0	len(s['tissues'])>5 and s['project']['has_labels']
 rotate u 5 -> angle_u 5	a_ru	near(s['plane']['angle_u'],5,0.01) and near(s['plane']['angle_v'],0,0.01)
 rotate u moves normal	a_ru	not vnear(s['plane']['normal'],d['a0']['plane']['normal'])
@@ -219,7 +229,7 @@ slice hidden dark	s_dark	s['slice']['hidden_dark']
 slice hidden transparent	s_trans	not s['slice']['hidden_dark']
 maskbody off/on	s_mask0	not s['slice']['maskbody']
 maskbody on	s_mask1	s['slice']['maskbody']
-probe world	s_probe	s['probe']['valid'] and 'LPS' in s['probe']['text'] and s['probe']['label']>=0
+probe world	s_probe	s['probe']['valid'] and 'LPS' in s['probe']['text'] and s['probe']['label']>=0 and vnear(s['probe']['world'],s['project']['scene_center'],0.01)
 probe inset center == plane center	s_probe2	vnear(s['probe']['world'],s['plane']['center'],0.01)
 EOS
 run_group a "$W/a.txt" "$W/a.chk" "$PROJ"
@@ -380,7 +390,7 @@ tissue.auto 1
 state.dump $D/t_auto.json
 config.preset mr_generic
 state.dump $D/t_preset.json
-config.preset mr_spine
+config.preset $PRESET
 state.dump $D/t_preset2.json
 tissue.auto 0
 tissue.show all
@@ -420,8 +430,6 @@ export.mesh $W/exp/m.ply
 export.mesh $W/exp/m.obj
 export.mesh $W/exp/m.stl muscle
 export.mesh $W/exp/all.stl
-export.mesh $W/exp/fl_cap.stl posterior_elements
-export.mesh $W/exp/fl_full.stl posterior_elements full=1
 export.slice $W/exp/slice.png
 state.dump $D/t_end.json
 EOS
@@ -442,7 +450,7 @@ edited class is not default, refs and support listed	t_applied	not T('csf')['is_
 per-class reset restores ranges and priority, keeps display	t_reset1	T('csf')['is_default'] and T('csf')['priority']==90 and near(T('csf')['ranges']['T2']['lo'],d['t0']['tissues'][1]['ranges']['T2']['lo']) and T('csf')['color']==[255,0,0] and near(T('csf')['opacity'],0.5) and s['seg_dirty']
 full reset: every class default	t_reset	all(t['is_default'] for t in s['tissues'])
 config.preset switches the preset	t_preset	s['project']['preset']=='mr_generic' and s['counters']['errors']==0
-config.preset back to the project preset	t_preset2	s['project']['preset']=='mr_spine' and all(t['is_default'] for t in s['tissues'])
+config.preset back to the project preset	t_preset2	s['project']['preset']==d['t0']['project']['preset'] and all(t['is_default'] for t in s['tissues'])
 auto apply flag	t_auto	s['ui']['auto_apply']
 no errors in group	t_end	s['counters']['errors']==0
 EOS
@@ -478,6 +486,12 @@ bad += 1 if dup else 0
 sys.exit(bad)
 PY
 rc=$?; TOTAL_PASS=$((TOTAL_PASS+4-rc)); TOTAL_FAIL=$((TOTAL_FAIL+rc))
+# capped against full-resolution export: re-mesh with a small triangle cap first (nothing is saved), so the
+# comparison does not depend on whether the meshes of this study reach the default cap
+$RUN "$PROJ" --cmd "prefs.set mesh.max_triangles 20000" --cmd "tissue.apply force" --cmd "wait jobs" \
+    --cmd "export.mesh $W/exp/fl_cap.stl posterior_elements" --cmd "export.mesh $W/exp/fl_full.stl posterior_elements full=1" \
+    > "$W/fl.log" 2>&1
+expect_rc "capped and full-resolution export run" 0 $?
 for f in m.glb m.ply m.obj m.stl all_muscle.stl slice.png fl_cap.stl fl_full.stl; do expect_file "export $f" "$W/exp/$f"; done
 a=$(fsize "$W/exp/fl_cap.stl"); b=$(fsize "$W/exp/fl_full.stl")
 if [ "$b" -gt $((a*2)) ]; then echo "PASS export full=1 is larger than the capped export ($b > 2*$a bytes)"; TOTAL_PASS=$((TOTAL_PASS+1)); else echo "FAIL export full=1 size $b vs capped $a"; TOTAL_FAIL=$((TOTAL_FAIL+1)); fi
@@ -499,24 +513,24 @@ expect_file "project.save wrote project.json" "$PROJ/project.json"
 
 # ---------------------------------------------------------------- 5. other inputs
 # the Open dialog starts in the working directory as typed (a symlink alias, never its target)
-mkdir -p "$W/alias_target_dir"; ln -sfn "$W/alias_target_dir" "$W/alias_link"
+mkdir -p "$W/alias_target_dir"; link_dir "$W/alias_target_dir" "$W/alias_link"
 (cd "$W/alias_link" && $RUN --cmd "ui.open 1" --dump-state "$D/open_alias.json") > "$W/open_alias.log" 2>&1
 expect_rc "open dialog from a symlinked directory" 0 $?
 if python3 -I -c "import json,sys; s=json.load(open(sys.argv[1])); p=s['ui']['open_path']; sys.exit(0 if p.endswith('/alias_link') and 'alias_target_dir' not in p else 1)" "$D/open_alias.json"; then
     echo "PASS open dialog shows the alias path, not the link target"; TOTAL_PASS=$((TOTAL_PASS+1))
 else echo "FAIL open dialog path: $(grep -o '"open_path"[^,]*' "$D/open_alias.json")"; TOTAL_FAIL=$((TOTAL_FAIL+1)); fi
-rm -f "$W/alias_link"; rmdir "$W/alias_target_dir" 2>/dev/null
+unlink_dir "$W/alias_link"; rmdir "$W/alias_target_dir" 2>/dev/null
 # project cache per study: <parent>/dicomview_cache/<study name>; a cache built from another study is not shown
-SD="$W/studies"; mkdir -p "$SD/dicomview_cache"; ln -sfn "$DICOM" "$SD/mr"
+SD="$W/studies"; mkdir -p "$SD/dicomview_cache"; link_dir "$DICOM" "$SD/mr"
 $RUN --pick-series "$SD/mr" --cmd "wait frames 2" --dump-state "$D/cache_new.json" > "$W/cache_new.log" 2>&1
 expect_rc "default cache dir: scan without a cache" 0 $?
-ln -sfn "$PROJ" "$SD/dicomview_cache/mr"
+link_dir "$PROJ" "$SD/dicomview_cache/mr"
 $RUN --pick-series "$SD/mr" --cmd "wait jobs" --dump-state "$D/cache_same.json" > "$W/cache_same.log" 2>&1
 expect_rc "default cache dir: cached project of the same study" 0 $?
 OTHER=""
 for c in "$(dirname "$DICOM")/ct_temporal_a" "$(dirname "$DICOM")/ct_iac_b"; do [ -d "$c" ] && OTHER="$c" && break; done
 if [ -n "$OTHER" ]; then
-    ln -sfn "$OTHER" "$SD/other"; ln -sfn "$PROJ" "$SD/dicomview_cache/other"
+    link_dir "$OTHER" "$SD/other"; link_dir "$PROJ" "$SD/dicomview_cache/other"
     $RUN --pick-series "$SD/other" --cmd "wait frames 2" --dump-state "$D/cache_other.json" > "$W/cache_other.log" 2>&1
     expect_rc "default cache dir: cache of another study" 0 $?
 fi
@@ -527,7 +541,7 @@ EOS
 [ -n "$OTHER" ] && printf 'cache built from another study is not loaded\tcache_other\tnot s["project"]["has_project"] and s["ui"]["series_dialog"]\n' >> "$W/cache.chk"
 out=$(python3 -I "$HERE/chk.py" "$D" "$W/cache.chk"); echo "$out"
 TOTAL_PASS=$((TOTAL_PASS+$(echo "$out" | grep -c '^PASS'))); TOTAL_FAIL=$((TOTAL_FAIL+$(echo "$out" | grep -c '^FAIL')))
-rm -f "$SD/mr" "$SD/other" "$SD/dicomview_cache/mr" "$SD/dicomview_cache/other"; rmdir "$SD/dicomview_cache" "$SD" 2>/dev/null
+for l in mr other dicomview_cache/mr dicomview_cache/other; do unlink_dir "$SD/$l"; done; rmdir "$SD/dicomview_cache" "$SD" 2>/dev/null
 $RUN "$W/exp/m.glb" --cmd "clip.mode slab" --cmd "plane.rotate u 10" --cmd "slice.mode label" --dump-state "$D/mesh_only.json" > "$W/mesh_only.log" 2>&1
 expect_rc "mesh-only: label mode refused (exit 1)" 1 $?
 $RUN "$W/exp/m.glb" --cmd "clip.mode slab" --cmd "plane.rotate u 10" --cmd "slice.mode gray" --cmd "wait frames 2" --screenshot "$OUT/shot_meshonly.png" --dump-state "$D/mesh_only2.json" > "$W/mesh_only2.log" 2>&1
