@@ -207,7 +207,7 @@ jobs:
         run: |
           for /f "usebackq delims=" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath`) do call "%%i\VC\Auxiliary\Build\vcvars64.bat"
           set CUDACXX=%RUNNER_TEMP%\cuda\bin\nvcc.exe
-          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DDV_PORTABLE=ON -DDV_REQUIRE_CUDA=ON -DDV_WITH_OPENMP=OFF -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded -DCMAKE_TOOLCHAIN_FILE=vcpkg/scripts/buildsystems/vcpkg.cmake -DVCPKG_TARGET_TRIPLET=x64-windows-static-release -DVCPKG_OVERLAY_TRIPLETS=%GITHUB_WORKSPACE%/packaging/vcpkg-triplets || exit /b 1
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DDV_PORTABLE=ON -DDV_REQUIRE_CUDA=ON -DDV_WITH_OPENMP=OFF -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded -DCMAKE_TOOLCHAIN_FILE=vcpkg/scripts/buildsystems/vcpkg.cmake -DVCPKG_TARGET_TRIPLET=x64-windows-static-release -DVCPKG_APPLOCAL_DEPS=OFF -DVCPKG_OVERLAY_TRIPLETS=%GITHUB_WORKSPACE%/packaging/vcpkg-triplets || exit /b 1
           cmake --build build || exit /b 1
       - name: Unit and data tests
         run: ctest --test-dir build -E viewer_cli_gui -j4 --output-on-failure

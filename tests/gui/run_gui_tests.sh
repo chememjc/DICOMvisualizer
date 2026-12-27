@@ -181,7 +181,7 @@ con_type() { # TEXT: type into the console and wait until the whole text is in t
 con() { # COMMAND: run a console command and wait until it has executed
     local h0
     dump _sync; h0=$(jget "int(s['ui']['console_history'])")
-    xdotool type --delay 30 "$1"; xdotool key Return
+    con_type "$1"; xdotool key Return   # an input method can deliver typed text after a quick Return
     until_state "s['ui']['console_history']>${h0:-0}" 90
     wf 2
 }
@@ -207,7 +207,7 @@ key KP_6;  dump k_v_m
 key KP_7;  dump k_n_p
 key KP_9;  dump k_n_m
 key shift+KP_8; dump k_fine
-key ctrl+KP_2;  dump k_coarse
+xdotool keydown ctrl; sleep 0.2; xdotool key KP_2; sleep 0.2; xdotool keyup ctrl; sleep 0.3; dump k_coarse
 key KP_5; dump k_reset
 key KP_Add; dump k_tn_p
 key KP_Subtract; key KP_Subtract; dump k_tn_m
@@ -319,6 +319,21 @@ key r
 # the window centre: the reset camera looks at the scene centre, so every study has a surface under it
 xdotool mousemove 640 400; wf 3; xdotool click --repeat 2 --delay 80 1; wf 3
 dump mo_dblclick
+# the same Ctrl gestures while another program takes the Ctrl key (GNOME with "locate pointer"). The dump
+# hotkey needs Ctrl too, so the grab lasts only for the gesture.
+grab_on() {
+    python3 -I "$HERE/x11_grab_ctrl.py" > "$W/grab.log" 2>&1 & GRAB_PID=$!
+    local i
+    for i in $(seq 50); do grep -q ready "$W/grab.log" && return 0; kill -0 "$GRAB_PID" 2>/dev/null || break; sleep 0.1; done
+    echo "   Ctrl is already taken by the desktop: tested with its own grab"
+}
+grab_off() { kill "$GRAB_PID" 2>/dev/null; wait "$GRAB_PID" 2>/dev/null; }
+if [ "$DV_WIN" = 0 ]; then
+    key r; key KP_5; wf 2; dump gr0
+    grab_on; xdotool keydown ctrl; sleep 0.2; drag 1; xdotool keyup ctrl; grab_off; wf 2; dump gr_drag
+    key KP_5; wf 2
+    grab_on; xdotool keydown ctrl; sleep 0.2; xdotool click 4; idle 2; xdotool click 4; idle 2; xdotool keyup ctrl; grab_off; wf 3; dump gr_wheel
+fi
 snap final
 stop_app
 
@@ -497,6 +512,10 @@ Ctrl+Y redoes it	s3_redo	s['paint']['edited_voxels']==d['s3_painted']['paint']['
 CT: W selects a window preset	c4_w1	s['window']['preset']!='' and s['window']['preset'] in s['window']['presets'] and s['window']['units']=='HU'
 CT: W again moves to the next preset	c4_w2	s['window']['preset']!=d['c4_w1']['window']['preset']
 CT: V volume rendering	c4_vol	s['volume']['display']=='volume' and s['volume']['visible']
+EOS
+[ "$DV_WIN" = 1 ] || cat >> "$W/g.chk" <<'EOS'
+Ctrl taken by the desktop: ctrl+left drag still rotates the plane	gr_drag	not vnear(s['plane']['normal'],d['gr0']['plane']['normal'],0.01) and vnear(s['camera']['back'],d['gr0']['camera']['back'],1e-6)
+Ctrl taken by the desktop: ctrl+wheel still moves the plane	gr_wheel	abs(dot(sub(s['plane']['center'],d['gr0']['plane']['center']),s['plane']['normal']))>0.5 and near(s['camera']['distance'],d['gr0']['camera']['distance'],1e-6)
 EOS
 out=$(python3 -I "$HERE/chk.py" "$G" "$W/g.chk")
 echo "$out" | grep -v '^PASS'

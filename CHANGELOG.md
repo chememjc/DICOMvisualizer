@@ -11,6 +11,7 @@ First public release.
 - `--version` in both programs; version in the Help menu.
 - macOS: software OpenGL when there is no graphics hardware (virtual machines).
 - 3D picking works with drivers that cannot read the depth of a multisampled window.
+- Linux: Ctrl+drag and Ctrl+wheel work on desktops that take the Ctrl key (GNOME with "locate pointer").
 - Windows: Shift with the numeric keypad works while NumLock is on.
 - Started by a double click, the viewer works in the home directory.
 - MIT licence.

@@ -1,6 +1,9 @@
 // main.cpp - dicomview: interactive OpenGL viewer for DICOM MRI studies, projects, volumes and meshes.
 #ifdef __linux__
 #include <unistd.h>
+#ifdef __linux__
+#include <dlfcn.h>
+#endif
 #endif
 
 #include <algorithm>
@@ -110,8 +113,32 @@ static void cb_key(GLFWwindow* w, int key, int sc, int action, int mods) {
 }
 static void cb_char(GLFWwindow* w, unsigned c) { ImGui_ImplGlfw_CharCallback(w, c); }
 static bool g_dblClick = false;
+// Ctrl at the last button press / wheel step. ImGui looks for the key press of Ctrl, but a desktop can keep it
+// for itself (GNOME with "locate pointer"): the state that comes with the mouse event is right in every case.
+static bool g_clickCtrl = false, g_wheelCtrl = false;
+static bool x11_ctrl_down() {   // GLFW does not report the modifiers of a wheel step
+#ifdef __linux__
+    using GetDisplay = void* (*)();
+    using RootWindow = unsigned long (*)(void*);
+    using QueryPointer = int (*)(void*, unsigned long, unsigned long*, unsigned long*, int*, int*, int*, int*, unsigned*);
+    static void* lib = dlopen("libX11.so.6", RTLD_LAZY | RTLD_NOLOAD);
+    static auto display = (GetDisplay)dlsym(RTLD_DEFAULT, "glfwGetX11Display");
+    static auto root = lib ? (RootWindow)dlsym(lib, "XDefaultRootWindow") : nullptr;
+    static auto query = lib ? (QueryPointer)dlsym(lib, "XQueryPointer") : nullptr;
+    void* d = display && root && query ? display() : nullptr;
+    if (!d) return false;
+    unsigned long r, c;
+    int rx, ry, x, y;
+    unsigned mask = 0;
+    query(d, root(d), &r, &c, &rx, &ry, &x, &y, &mask);
+    return mask & 4;   // ControlMask
+#else
+    return false;
+#endif
+}
 static void cb_mouse(GLFWwindow* w, int b, int a, int m) {
     ImGui_ImplGlfw_MouseButtonCallback(w, b, a, m);
+    if (a == GLFW_PRESS) g_clickCtrl = m & GLFW_MOD_CONTROL;
     // frame-rate independent double-click detection (0.4 s, 6 px)
     static double lastT = -10, lx = 0, ly = 0;
     if (b == GLFW_MOUSE_BUTTON_LEFT && a == GLFW_PRESS) {
@@ -121,7 +148,7 @@ static void cb_mouse(GLFWwindow* w, int b, int a, int m) {
         else { lastT = t; lx = x; ly = y; }
     }
 }
-static void cb_scroll(GLFWwindow* w, double x, double y) { ImGui_ImplGlfw_ScrollCallback(w, x, y); g_scrollY += (float)y; }
+static void cb_scroll(GLFWwindow* w, double x, double y) { ImGui_ImplGlfw_ScrollCallback(w, x, y); g_scrollY += (float)y; g_wheelCtrl = x11_ctrl_down(); }
 static void cb_cursor(GLFWwindow* w, double x, double y) { ImGui_ImplGlfw_CursorPosCallback(w, x, y); }
 static void cb_enter(GLFWwindow* w, int e) { ImGui_ImplGlfw_CursorEnterCallback(w, e); }
 static void cb_focus(GLFWwindow* w, int f) { ImGui_ImplGlfw_WindowFocusCallback(w, f); }
@@ -146,7 +173,7 @@ static void do_mouse(App& a) {
     double mx = io.MousePos.x * sx, my = io.MousePos.y * sy;
     bool valid = io.MousePos.x > -1e5f;
     double W = std::max(1, a.viewW), H = std::max(1, a.viewH);
-    if (a.iso.pickMode && valid && !io.WantCaptureMouse && ImGui::IsMouseClicked(0) && !mouse_ctrl(io)) {
+    if (a.iso.pickMode && valid && !io.WantCaptureMouse && ImGui::IsMouseClicked(0) && !mouse_ctrl(io) && !g_clickCtrl) {
         // isolation pick: the click seeds the component instead of starting a trackball drag
         run_command(a, fmt("isolate.seed_screen %d %d", (int)mx, (int)my));
         a.iso.pickMode = false;   // one pick per activation (Shift+I again for the next)
@@ -159,7 +186,7 @@ static void do_mouse(App& a) {
             if (ImGui::IsMouseClicked(b)) {
                 a.dragActive = true;
                 a.dragButton = b;
-                a.dragCtrl = mouse_ctrl(io);
+                a.dragCtrl = mouse_ctrl(io) || g_clickCtrl;
                 g_dragCtrlLeft = b == 1 && io.MouseCtrlLeftAsRightClick;
                 if (g_dragCtrlLeft) a.dragCtrl = true;
                 a.lastMx = mx;
@@ -189,7 +216,7 @@ static void do_mouse(App& a) {
     }
     if (valid && !io.WantCaptureMouse && io.MouseWheel != 0.f) {
         float wv = io.MouseWheel;
-        if (mouse_ctrl(io)) run_command(a, fmt("plane.translate n %.6g", wv * a.pl.transStep));
+        if (mouse_ctrl(io) || g_wheelCtrl) run_command(a, fmt("plane.translate n %.6g", wv * a.pl.transStep));
         else {
             double f = std::pow(1.12, (double)wv * a.prefs.zoomSens * (a.prefs.invertZoom ? -1 : 1));
             run_command(a, fmt("camera.zoom %.6f", f));
