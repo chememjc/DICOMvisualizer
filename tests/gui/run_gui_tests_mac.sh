@@ -335,7 +335,10 @@ for f in a_start a_vr_label a_vr_int a_vr_mip a_vr_hybrid a_vr_cpu; do
 done
 n=$($IMG diff_count "$G/a_vr_label.png" "$G/a_vr_int.png" "$CROP"); check "label and intensity renderings differ ($n px)" "[ \"${n:-0}\" -gt 10000 ]"
 n=$($IMG diff_count "$G/a_vr_mip.png" "$G/a_vr_int.png" "$CROP"); check "MIP and intensity renderings differ ($n px)" "[ \"${n:-0}\" -gt 10000 ]"
-n=$($IMG color_count "$G/a_bone.png" "100%x100%+0+0" 255 0 0); check "bone outline drawn in red in the window ($n px)" "[ \"${n:-0}\" -gt $((50*WW*WH/1024000)) ]"
+# thin lines: the number of pixels depends on the window size, but without the outline nothing is pure red
+n0=$($IMG color_count "$G/a_field.png" "100%x100%+0+0" 255 0 0)
+n=$($IMG color_count "$G/a_bone.png" "100%x100%+0+0" 255 0 0)
+check "bone outline drawn in red in the window ($n px, without outline $n0 px)" "[ \"${n:-0}\" -ge 10 ] && [ \"${n0:-1}\" -eq 0 ]"
 for fmt in glb gltf obj ply 3mf; do check "export.model .$fmt re-imports with 2 items" "[ \"\$(model_items $X/m.$fmt)\" = 2 ]"; done
 check "export.model .stl: one file per tissue" "[ \"\$(model_items $X/m_marrow_fatty.stl)\" = 1 ] && [ \"\$(model_items $X/m_csf.stl)\" = 1 ]"
 check "current view PNG = framebuffer size" "[ \"\$(wh $X/v_cur.png)\" = \"$FB\" ]"
