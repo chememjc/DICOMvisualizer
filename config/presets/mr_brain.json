@@ -1,0 +1,342 @@
+{
+  "version": 2,
+  "id": "mr_brain",
+  "label": "MR brain / head",
+  "modality": "MR",
+  "region": "brain",
+  "description": "Brain and head MRI (T2, T1, FLAIR). Normalization to white matter (WhiteStripe-like mode on the first available channel, searched in the body eroded in-plane by 15 mm so scalp fat and skull are excluded); ranges in white-matter units. T1 ranges derived from relaxation-time ratios (model ratio to muscle divided by the white-matter ratio); T2/FLAIR ranges calibrated on the public brain study.",
+  "status": "derived + local calib.",
+  "channels": [
+    {
+      "name": "T2",
+      "units": "x white matter",
+      "display_range": [0, 5],
+      "accept": ["T2"]
+    },
+    {
+      "name": "T1",
+      "units": "x white matter",
+      "display_range": [0, 3],
+      "accept": ["T1", "T1C"]
+    },
+    {
+      "name": "FLAIR",
+      "units": "x white matter",
+      "display_range": [0, 4],
+      "accept": ["FLAIR"]
+    }
+  ],
+  "normalization": {
+    "method": "reference_tissue",
+    "reference": "white_matter",
+    "reference_channel": "T2",
+    "units": "white matter mode = 1.0 in every channel",
+    "white_matter": {
+      "halfwidth_frac": 0.05,
+      "exclude_top_frac": 0.05,
+      "min_peak_frac": 0.1,
+      "t2_min_percentile": 15,
+      "core_erosion_mm": 15
+    },
+    "notes": "WhiteStripe-like (Shinohara 2014): T1 = brightest large histogram mode below the top 5% tail; T2/FLAIR = darkest large tissue mode above P15. The search region is the body eroded in-plane by core_erosion_mm (local calibration: without it the scalp fat mode of mr_brain_01 was taken). Reference voxels: +-5% of the mode. Falls back to the body P40-P60 median (QC flagged).",
+    "support": "direct",
+    "refs": ["SHINOHARA2014"]
+  },
+  "mr_bone": {
+    "classes": true,
+    "field": true,
+    "refine": true,
+    "refine_mm": 5,
+    "marrow_class": "marrow",
+    "cortex_class": "cortical_bone",
+    "keep_classes": ["marrow_red_edema"],
+    "adjacent_mm": 3,
+    "field_name": "BONE",
+    "field_iso": 0.5,
+    "support": "local_calibration",
+    "refs": ["REICHERT2005", "DU2010"],
+    "notes": "MRI bone detection (docs/mri_bone.md): fatty marrow from the multi-channel signal, marrow space = hole-filled marrow envelope (per-slice fill in three orientations and 3-D, gaps <= 2 mm closed), cortex = dark rim outside the envelope (study-adaptive threshold between muscle and the darkest 5 pct, connected to the envelope, at least one voxel). Cortical bone gives no signal at conventional TE (Reichert 2005, Du 2010, direct); thresholds and sizes are local calibration. classes: the masks override the marrow / cortical_bone labels (keep_classes are never changed; marrow-class voxels farther than refine_mm from the detected bone are re-classified); field: field_BONE.nii.gz (smooth bone envelope, surface 0.5) is written and the cortical_bone mesh is its 0.5 level."
+  },
+  "classes": [
+    {
+      "id": 0,
+      "name": "background",
+      "label": "Background / air",
+      "color": [0, 0, 0],
+      "opacity": 0.0,
+      "visible": false,
+      "enabled": true,
+      "priority": 0,
+      "ranges": {"T1": null, "T2": null, "FLAIR": null},
+      "spatial": "outside_body",
+      "notes": "Everything outside the head mask.",
+      "support": "convention",
+      "refs": []
+    },
+    {
+      "id": 1,
+      "name": "csf",
+      "label": "CSF",
+      "color": [86, 180, 233],
+      "opacity": 0.35,
+      "visible": true,
+      "enabled": true,
+      "priority": 80,
+      "ranges": {
+        "T2": [2.0, null],
+        "T1": [null, 0.6],
+        "FLAIR": [null, 0.6]
+      },
+      "spatial": "inside_body",
+      "support": {"T2": "local_calibration", "T1": "derived", "FLAIR": "local_calibration"},
+      "refs": ["WANSAPURA1999", "STANISZ2005", "BOJORQUEZ2017", "BOTTOMLEY1984", "SHINOHARA2014"],
+      "notes": "T1: model CSF/WM 0.53/1.13..0.83/1.82 = 0.29..0.73 (derived). T2: model 3.6 x WM; mr_brain_01 ventricles 2.3-3.0 x WM (partial volume, effective TE), lower bound 2.0 (local calibration). FLAIR: nulled free water, 0.25 x WM in mr_brain_01."
+    },
+    {
+      "id": 2,
+      "name": "gray_matter",
+      "label": "Gray matter",
+      "color": [150, 150, 150],
+      "opacity": 0.4,
+      "visible": true,
+      "enabled": true,
+      "priority": 60,
+      "ranges": {
+        "T2": [1.1, 2.0],
+        "T1": [0.6, 0.95],
+        "FLAIR": [0.85, 1.7]
+      },
+      "spatial": "inside_body",
+      "support": {"T2": "local_calibration", "T1": "derived", "FLAIR": "local_calibration"},
+      "refs": ["WANSAPURA1999", "STANISZ2005", "BOJORQUEZ2017", "BOTTOMLEY1984", "SHINOHARA2014"],
+      "notes": "T1: model GM/WM 0.84 (0.53..1.35 after widening), range 0.6..0.95 (derived; WM priority wins the overlap). T2: model GM/WM 1.6; mr_brain_01 median 1.37. FLAIR: mr_brain_01 median 1.18 x WM; lower bound 0.85 admits cortex with partial volume of sulcal CSF (local calibration)."
+    },
+    {
+      "id": 3,
+      "name": "white_matter",
+      "label": "White matter",
+      "color": [240, 240, 230],
+      "opacity": 0.35,
+      "visible": true,
+      "enabled": true,
+      "priority": 65,
+      "ranges": {
+        "T2": [0.7, 1.2],
+        "T1": [0.88, 1.25],
+        "FLAIR": [0.7, 1.15]
+      },
+      "spatial": "inside_body",
+      "support": {"T2": "convention", "T1": "convention", "FLAIR": "convention"},
+      "refs": ["WANSAPURA1999", "STANISZ2005", "BOJORQUEZ2017", "BOTTOMLEY1984", "SHINOHARA2014"],
+      "notes": "Reference tissue: 1.0 on every channel by definition; +-12..25% covers the WhiteStripe width, noise and residual bias (convention)."
+    },
+    {
+      "id": 4,
+      "name": "fat",
+      "label": "Fat (scalp / orbit)",
+      "color": [255, 255, 153],
+      "opacity": 0.3,
+      "visible": false,
+      "enabled": true,
+      "priority": 56,
+      "ranges": {
+        "T2": [1.6, null],
+        "T1": [1.6, null],
+        "FLAIR": [1.3, null]
+      },
+      "spatial": "inside_body",
+      "support": {"T2": "local_calibration", "T1": "derived", "FLAIR": "local_calibration"},
+      "refs": ["BOTTOMLEY1984", "STANISZ2005", "WANSAPURA1999"],
+      "notes": "T1: model fat/WM 2.11/1.82..3.57/1.13 = 1.2..3.2; lower bound 1.6 keeps diploe marrow apart (derived). mr_brain_01 scalp fat 2.7/2.0/1.7 x WM on T2/T1/FLAIR (fast spin echo fat is bright; local calibration)."
+    },
+    {
+      "id": 5,
+      "name": "marrow",
+      "label": "Marrow (skull diploe, clivus)",
+      "color": [230, 159, 0],
+      "opacity": 0.5,
+      "visible": true,
+      "enabled": true,
+      "priority": 50,
+      "ranges": {
+        "T2": [0.8, 2.2],
+        "T1": [1.2, 1.6],
+        "FLAIR": [0.8, 2.2]
+      },
+      "spatial": "inside_body",
+      "support": {"T2": "local_calibration", "T1": "derived", "FLAIR": "local_calibration"},
+      "refs": ["JORDAN2013", "KUGEL2001", "BOTTOMLEY1984"],
+      "notes": "Fatty / mixed marrow: model T1 ratio 1.2..3.1 x muscle, i.e. 1.0..2.8 x WM; the range below the fat bound (derived). T2/FLAIR bounds observed on mr_brain_01 diploe (local calibration)."
+    },
+    {
+      "id": 6,
+      "name": "marrow_red_edema",
+      "label": "Red marrow / marrow edema",
+      "color": [213, 94, 0],
+      "opacity": 0.5,
+      "visible": false,
+      "enabled": false,
+      "priority": 52,
+      "ranges": {
+        "T2": [1.4, 3.0],
+        "T1": [0.6, 1.1],
+        "FLAIR": [1.2, 2.5]
+      },
+      "spatial": "inside_body",
+      "support": {"T2": "convention", "T1": "derived", "FLAIR": "convention"},
+      "refs": ["DEBAZELAIRE2004", "KUGEL2001"],
+      "notes": "Disabled by default: overlaps gray matter in every channel; enable for clivus / calvarial lesion review with an ROI."
+    },
+    {
+      "id": 7,
+      "name": "low_signal",
+      "label": "Cortical bone / air / dura (low signal)",
+      "color": [90, 90, 90],
+      "opacity": 0.5,
+      "visible": false,
+      "enabled": true,
+      "priority": 20,
+      "ranges": {
+        "T2": [null, 0.35],
+        "T1": [null, 0.35],
+        "FLAIR": [null, 0.35]
+      },
+      "spatial": "inside_body",
+      "support": {"T2": "direct", "T1": "direct", "FLAIR": "direct"},
+      "refs": ["REICHERT2005", "DU2010", "ROBSON2003"],
+      "notes": "Cortical bone has T2* < 1 ms (signal void at conventional TE, direct); air and flow voids share the range."
+    },
+    {
+      "id": 8,
+      "name": "vessels",
+      "label": "Vessels (flow voids)",
+      "color": [204, 0, 0],
+      "opacity": 0.7,
+      "visible": true,
+      "enabled": false,
+      "priority": 25,
+      "ranges": {
+        "T2": [null, 0.25],
+        "T1": [null, 0.25],
+        "FLAIR": [null, 0.25]
+      },
+      "spatial": "inside_body",
+      "support": {"T2": "convention", "T1": "convention", "FLAIR": "convention"},
+      "refs": [],
+      "notes": "Disabled: flow voids are not separable from cortex/air by intensity."
+    },
+    {
+      "id": 9,
+      "name": "soft_tissue",
+      "label": "Other soft tissue (scalp muscle, glands, partial volume)",
+      "color": [180, 60, 60],
+      "opacity": 0.25,
+      "visible": false,
+      "enabled": true,
+      "priority": 15,
+      "ranges": {
+        "T2": [0.35, 3.5],
+        "T1": [0.35, 1.6],
+        "FLAIR": [0.35, 3.0]
+      },
+      "spatial": "inside_body",
+      "support": {"T2": "convention", "T1": "convention", "FLAIR": "convention"},
+      "refs": [],
+      "notes": "Lowest-priority catch-all inside the body so composition reports are not dominated by unlabelled voxels."
+    },
+    {
+      "id": 10,
+      "name": "cortical_bone",
+      "label": "Cortical bone (MRI bone detection)",
+      "color": [245, 245, 235],
+      "opacity": 0.9,
+      "visible": true,
+      "enabled": true,
+      "priority": 95,
+      "ranges": {},
+      "spatial": "inside_bone_cortex",
+      "assigned_by": "mr_bone",
+      "mesh_field": "BONE",
+      "mesh_iso": 0.5,
+      "support": "derived",
+      "refs": ["REICHERT2005", "DU2010"],
+      "notes": "Assigned only by the MRI bone detection (mr_bone block): the dark cortex rim outside the marrow envelope plus a one-voxel minimum shell. Cortical bone T2* < 1 ms gives no signal at conventional TE (Reichert 2005, Du 2010; derived: no intensity range). Not assigned with --mr-bone-classes off. Mesh = 0.5 level of field_BONE (smooth bone envelope)."
+    }
+  ],
+  "segment": {
+    "morphOpenRadius": 1,
+    "majorityRadius": 1,
+    "minComponentMm3": 150,
+    "componentFrac": 0.002,
+    "minPresentChannels": 2
+  },
+  "display": {"gray_channel": "T1", "window": "auto"},
+  "refs": [
+    {
+      "key": "DEBAZELAIRE2004",
+      "citation": "de Bazelaire CMJ, Duhamel GD, Rofsky NM, Alsop DC (2004). MR imaging relaxation times of abdominal and pelvic tissues measured in vivo at 3.0 T: preliminary results. Radiology 230(3):652-659.",
+      "doi": "10.1148/radiol.2303021331",
+      "pmid": "14990831"
+    },
+    {
+      "key": "JORDAN2013",
+      "citation": "Jordan CD, Saranathan M, Bangerter NK, Hargreaves BA, Gold GE (2013). Musculoskeletal MRI at 3.0 T and 7.0 T: a comparison of relaxation times and image contrast. Eur J Radiol 82(5):734-739.",
+      "doi": "10.1016/j.ejrad.2011.09.021",
+      "pmid": "22172536"
+    },
+    {
+      "key": "STANISZ2005",
+      "citation": "Stanisz GJ, Odrobina EE, Pun J, Escaravage M, Graham SJ, Bronskill MJ, Henkelman RM (2005). T1, T2 relaxation and magnetization transfer in tissue at 3T. Magn Reson Med 54(3):507-512.",
+      "doi": "10.1002/mrm.20605",
+      "pmid": "16086319"
+    },
+    {
+      "key": "WANSAPURA1999",
+      "citation": "Wansapura JP, Holland SK, Dunn RS, Ball WS (1999). NMR relaxation times in the human brain at 3.0 tesla. J Magn Reson Imaging 9(4):531-538.",
+      "doi": "10.1002/(sici)1522-2586(199904)9:4<531::aid-jmri4>3.0.co;2-l",
+      "pmid": "10232510"
+    },
+    {
+      "key": "BOJORQUEZ2017",
+      "citation": "Bojorquez JZ, Bricq S, Acquitter C, Brunotte F, Walker PM, Lalande A (2017). What are normal relaxation times of tissues at 3 T?. Magn Reson Imaging 35:69-80.",
+      "doi": "10.1016/j.mri.2016.08.021",
+      "pmid": "27594531"
+    },
+    {
+      "key": "BOTTOMLEY1984",
+      "citation": "Bottomley PA, Foster TH, Argersinger RE, Pfeifer LM (1984). A review of normal tissue hydrogen NMR relaxation times and relaxation mechanisms from 1-100 MHz. Med Phys 11(4):425-448.",
+      "doi": "10.1118/1.595535",
+      "pmid": "6482839"
+    },
+    {
+      "key": "SHINOHARA2014",
+      "citation": "Shinohara RT, Sweeney EM, Goldsmith J, Shiee N, Mateen FJ, Calabresi PA, Jarso S, Pham DL, Reich DS, Crainiceanu CM (2014). Statistical normalization techniques for magnetic resonance imaging. Neuroimage Clin 6:9-19.",
+      "doi": "10.1016/j.nicl.2014.08.008",
+      "pmid": "25379412"
+    },
+    {
+      "key": "REICHERT2005",
+      "citation": "Reichert ILH, Robson MD, Gatehouse PD, He T, Chappell KE, Holmes J, Girgis S, Bydder GM (2005). Magnetic resonance imaging of cortical bone with ultrashort TE pulse sequences. Magn Reson Imaging 23(5):611-618.",
+      "doi": "10.1016/j.mri.2005.02.017",
+      "pmid": "16051035"
+    },
+    {
+      "key": "DU2010",
+      "citation": "Du J, Carl M, Bydder M, Takahashi A, Chung CB, Bydder GM (2010). Qualitative and quantitative ultrashort echo time (UTE) imaging of cortical bone. J Magn Reson 207(2):304-311.",
+      "doi": "10.1016/j.jmr.2010.09.013",
+      "pmid": "20980179"
+    },
+    {
+      "key": "ROBSON2003",
+      "citation": "Robson MD, Gatehouse PD, Bydder M, Bydder GM (2003). Magnetic resonance: an introduction to ultrashort TE (UTE) imaging. J Comput Assist Tomogr 27(6):825-846.",
+      "doi": "10.1097/00004728-200311000-00001",
+      "pmid": "14600447"
+    },
+    {
+      "key": "KUGEL2001",
+      "citation": "Kugel H, Jung C, Schulte O, Heindel W (2001). Age- and sex-specific differences in the 1H-spectrum of vertebral bone marrow. J Magn Reson Imaging 13(2):263-268.",
+      "doi": "10.1002/1522-2586(200102)13:2<263::aid-jmri1038>3.0.co;2-m",
+      "pmid": "11169833"
+    }
+  ]
+}

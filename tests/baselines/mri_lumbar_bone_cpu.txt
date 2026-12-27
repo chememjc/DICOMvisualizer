@@ -1,0 +1,16 @@
+ ID NAME                 VOXELS         CM3
+  0 background           42423345     5682.82
+  1 csf                    149311       20.00
+  2 spinal_cord              6624        0.89
+  3 cauda_equina             3824        0.51
+  5 disc_annulus           498916       66.83
+  6 marrow_fatty          1174700      157.36
+  7 marrow_edema                2        0.00
+  8 low_signal              47014        6.30
+  9 fat                   5769188      772.81
+ 10 muscle                4019532      538.44
+ 11 fluid                    1479        0.20
+ 12 viscera                 60033        8.04
+ 13 vessels                  2640        0.35
+ 14 posterior_elements     702166       94.06
+ 15 cortical_bone          191466       25.65

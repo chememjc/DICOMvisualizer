@@ -1,0 +1,640 @@
+{
+  "version": 2,
+  "id": "ct_default",
+  "label": "CT (any body region)",
+  "modality": "CT",
+  "region": "any",
+  "description": "CT tissue classes by Hounsfield units for any body region. Ranges and window presets carry literature references (docs/references.md) and a support label (direct, derived, convention, local_calibration; docs/tissue_thresholds.md). Light post-filtering only (CT is quantitative): no majority filter, no opening, 3 mm3 speckle removal; connectivity rules for lung and cancellous bone.",
+  "status": "literature + local calib.",
+  "channels": [
+    {
+      "name": "HU",
+      "units": "HU",
+      "display_range": [-1100, 3100],
+      "accept": ["CT"]
+    },
+    {
+      "name": "BONE",
+      "units": "HU",
+      "display_range": [-1100, 3100],
+      "accept": [],
+      "notes": "Derived channel: local half-maximum bone field (ct_bone block, docs/ct_method.md), value = HU minus the local half-maximum threshold, > 0 inside bone, surface at 0. Not read from the data (accept is empty); --ct-bone off leaves it absent and the bone classes fall back to their HU ranges."
+    }
+  ],
+  "normalization": {
+    "method": "ct_hu",
+    "body_threshold_hu": -400,
+    "units": "Hounsfield units (identity)",
+    "support": "local_calibration",
+    "refs": ["HOUNSFIELD1973"],
+    "notes": "Normalized value = HU (NaN preserved); no bias correction, no denoise by default. Body mask threshold -400 HU: local calibration (air/skin partial volume lies around -400..-500 HU)."
+  },
+  "segment": {
+    "morphOpenRadius": 0,
+    "majorityRadius": 0,
+    "minComponentMm3": 3,
+    "componentFrac": 0,
+    "minPresentChannels": 1
+  },
+  "ct_bone": {
+    "method": "local_halfmax",
+    "channel": "BONE",
+    "source": "HU",
+    "r_peak_mm": 0.8,
+    "r_bg_mm": 1.0,
+    "sigma_peak_mm": 0.15,
+    "bg_sigma_mm": 0.25,
+    "sigma_t_mm": 0.4,
+    "bg_lo_hu": -1000,
+    "bg_hi_hu": 100,
+    "floor_hu": 200,
+    "ceil_hu": 900,
+    "level_hu": 226,
+    "noise_floor": true,
+    "noise_target_hu": 40,
+    "floor_k_sd": 4,
+    "noise_box_mm": 40,
+    "support": "derived",
+    "refs": ["HANGARTNER2007", "PREVRHAL1999", "TREECE2010"],
+    "notes": "Local half-maximum bone surface (docs/ct_method.md): T = clip((P + B) / 2, floor, ceil) from the local peak P and background B, field = HU - T. Half-maximum edge threshold: Hangartner 2007 (49 pct of the density difference, direct); blur of thin cortex: Prevrhal 1999, Treece 2010. Radii, floor 200 HU, ceiling 900 HU and the noise-adaptive floor (soft-tissue mean + 4 sd when the noise sd exceeds 40 HU) are local calibration on the temporal-bone and test studies."
+  },
+  "display": {"gray_channel": "HU", "window": "soft_tissue"},
+  "window_presets": [
+    {
+      "name": "brain",
+      "label": "Brain",
+      "center": 40,
+      "width": 80,
+      "support": "convention",
+      "refs": ["RADIOPAEDIA_WINDOWING", "LEV1999"],
+      "notes": "Lev 1999 locally used standard center 20 / width 80; 40/80 is the widely listed preset."
+    },
+    {
+      "name": "subdural",
+      "label": "Subdural",
+      "center": 50,
+      "width": 130,
+      "support": "convention",
+      "refs": ["RADIOPAEDIA_WINDOWING"],
+      "notes": "Radiopaedia subdural window W130/L50; alternative L70-100, W150-300."
+    },
+    {
+      "name": "subdural_alt",
+      "label": "Subdural (alternative)",
+      "center": 75,
+      "width": 215,
+      "support": "convention",
+      "refs": ["RADIOPAEDIA_WINDOWING"]
+    },
+    {
+      "name": "stroke",
+      "label": "Stroke",
+      "center": 32,
+      "width": 8,
+      "support": "direct",
+      "refs": ["LEV1999"],
+      "notes": "Lev 1999: initial level 32 HU, width 8 HU, user-adjusted."
+    },
+    {
+      "name": "temporal_bone",
+      "label": "Temporal bone",
+      "center": 600,
+      "width": 2800,
+      "support": "convention",
+      "refs": ["RADIOPAEDIA_WINDOWING"]
+    },
+    {
+      "name": "temporal_bone_alt",
+      "label": "Temporal bone (alternative)",
+      "center": 700,
+      "width": 4000,
+      "support": "convention",
+      "refs": ["RADIOPAEDIA_WINDOWING"]
+    },
+    {
+      "name": "soft_tissue",
+      "label": "Soft tissue / abdomen",
+      "center": 40,
+      "width": 400,
+      "support": "convention",
+      "refs": ["WEBB2020"]
+    },
+    {
+      "name": "soft_tissue_alt",
+      "label": "Soft tissue (alternative)",
+      "center": 50,
+      "width": 350,
+      "support": "convention",
+      "refs": ["WEBB2020", "RADIOPAEDIA_WINDOWING"]
+    },
+    {
+      "name": "liver",
+      "label": "Liver",
+      "center": 60,
+      "width": 150,
+      "support": "convention",
+      "refs": ["RADIOPAEDIA_WINDOWING"],
+      "notes": "Radiopaedia lists level 30 / width 150; level 60 is common practice (range 30-60) -- local choice."
+    },
+    {
+      "name": "mediastinum",
+      "label": "Mediastinum",
+      "center": 50,
+      "width": 350,
+      "support": "convention",
+      "refs": ["RADIOPAEDIA_WINDOWING", "WEBB2020"]
+    },
+    {
+      "name": "lung",
+      "label": "Lung",
+      "center": -600,
+      "width": 1500,
+      "support": "convention",
+      "refs": ["RADIOPAEDIA_WINDOWING", "WEBB2020"]
+    },
+    {
+      "name": "lung_alt",
+      "label": "Lung (alternative)",
+      "center": -700,
+      "width": 1500,
+      "support": "convention",
+      "refs": ["WEBB2020"]
+    },
+    {
+      "name": "bone",
+      "label": "Bone",
+      "center": 400,
+      "width": 1800,
+      "support": "convention",
+      "refs": ["RADIOPAEDIA_WINDOWING"]
+    },
+    {
+      "name": "bone_alt",
+      "label": "Bone (alternative)",
+      "center": 500,
+      "width": 2000,
+      "support": "convention",
+      "refs": ["WEBB2020"]
+    },
+    {
+      "name": "bone_alt2",
+      "label": "Bone (narrow)",
+      "center": 300,
+      "width": 1500,
+      "support": "convention",
+      "refs": ["WEBB2020"]
+    },
+    {
+      "name": "metal",
+      "label": "Metal (extended scale)",
+      "center": 1000,
+      "width": 4000,
+      "support": "local_calibration",
+      "refs": ["COOLENS2003"],
+      "notes": "No published preset retrieved; Coolens 2003 says display window must be chosen per implant material on the extended CT scale. Default is a local calibration."
+    },
+    {
+      "name": "full",
+      "label": "Full range",
+      "center": 1000,
+      "width": 4200,
+      "support": "convention",
+      "refs": ["HOUNSFIELD1973"],
+      "notes": "Whole 12-bit HU scale (-1100 to 3100) for orientation; no clinical source."
+    }
+  ],
+  "classes": [
+    {
+      "id": 0,
+      "name": "background",
+      "label": "Background / outside air",
+      "color": [0, 0, 0],
+      "opacity": 0.0,
+      "visible": false,
+      "enabled": true,
+      "priority": 0,
+      "ranges": {"HU": null},
+      "spatial": "outside_body",
+      "support": "convention",
+      "refs": ["HOUNSFIELD1973"],
+      "notes": "Everything outside the body mask (HU > -400, closed, holes filled, largest component). Air = -1000 HU by definition; the -400 HU skin boundary is a local calibration (partial volume at the air/skin edge lies around -400..-500 HU)."
+    },
+    {
+      "id": 1,
+      "name": "internal_air",
+      "label": "Internal air (airways, sinuses, mastoid, bowel gas)",
+      "color": [140, 200, 255],
+      "opacity": 0.3,
+      "visible": false,
+      "enabled": true,
+      "priority": 45,
+      "ranges": {
+        "HU": [null, -500]
+      },
+      "spatial": "inside_body",
+      "support": {"HU": "convention"},
+      "refs": ["HOUNSFIELD1973", "GEVENOIS1996"],
+      "notes": "Air enclosed by the body mask (about -1000 HU; upper bound -500 HU = air/skin partial-volume boundary, convention). Also receives lung-range voxels rejected by the lung connectivity rule (sinus, mastoid and bowel-gas rims, small air pockets). Inside the lungs, voxels below -950 HU (emphysema-like, Gevenois) and the large airways stay internal air."
+    },
+    {
+      "id": 2,
+      "name": "lung",
+      "label": "Lung parenchyma",
+      "color": [255, 182, 193],
+      "opacity": 0.25,
+      "visible": false,
+      "enabled": true,
+      "priority": 50,
+      "ranges": {
+        "HU": [-950, -500]
+      },
+      "spatial": "inside_body",
+      "support": {"HU": "convention"},
+      "refs": ["GEVENOIS1995", "GEVENOIS1996"],
+      "notes": "Aerated lung -950..-500 HU (normal parenchyma about -900..-700 HU, convention; -950 HU is the emphysema threshold, direct in Gevenois 1995/1996; the upper bound -500 HU includes partial volume with vessels and is a local calibration). Connectivity rule: only 6-connected regions of lung+internal_air of at least 50 cm3 with at least 50 % lung-range voxels and 30 cm3 of lung-range voxels keep the label (local calibration); everything else (sinus, mastoid, bowel-gas rims) becomes internal air.",
+      "connectivity": {
+        "with": ["internal_air"],
+        "min_component_mm3": 50000,
+        "min_class_mm3": 30000,
+        "min_fraction": 0.5,
+        "fallback": "internal_air"
+      }
+    },
+    {
+      "id": 3,
+      "name": "fat",
+      "label": "Fat",
+      "color": [255, 255, 153],
+      "opacity": 0.3,
+      "visible": false,
+      "enabled": true,
+      "priority": 65,
+      "ranges": {
+        "HU": [-190, -30]
+      },
+      "spatial": "inside_body",
+      "support": {"HU": "direct"},
+      "refs": ["AUBREY2014", "MITSIOPOULOS1998", "KVIST1988", "LAMBA2014"],
+      "notes": "Adipose tissue -190..-30 HU (Aubrey 2014, direct; body-composition convention since Kvist 1988 and Mitsiopoulos 1998). Measured subcutaneous fat means -103..-113 HU (Lamba 2014)."
+    },
+    {
+      "id": 4,
+      "name": "fluid",
+      "label": "Fluid / water (CSF, bile, urine)",
+      "color": [86, 180, 233],
+      "opacity": 0.45,
+      "visible": true,
+      "enabled": true,
+      "priority": 70,
+      "ranges": {
+        "HU": [-10, 15]
+      },
+      "spatial": "inside_body",
+      "support": {"HU": "convention"},
+      "refs": ["HOUNSFIELD1973"],
+      "notes": "Water = 0 HU by definition; simple fluid / CSF typically 0..15-20 HU (convention). Default -10..+15 HU: the lower bound allows for image noise (local calibration), the upper bound stays below the CT brain white matter range (20..35 HU) so brain is not labelled fluid. Outranks soft tissue where they overlap."
+    },
+    {
+      "id": 5,
+      "name": "soft_tissue",
+      "label": "Soft tissue (organs, muscle, brain)",
+      "color": [190, 120, 110],
+      "opacity": 0.3,
+      "visible": false,
+      "enabled": true,
+      "priority": 60,
+      "ranges": {
+        "HU": [-30, 150]
+      },
+      "spatial": "inside_body",
+      "support": {"HU": "direct"},
+      "refs": ["AUBREY2014", "LAMBA2014", "BOYCE2010"],
+      "notes": "Generic soft tissue -29..+150 HU (the Aubrey 2014 muscle segmentation range, direct; lower bound extended to -30 so interpolated values between fat and soft tissue are not left unlabelled). Unenhanced organ means: kidney 24.5-29.5, spleen 37.7-44.3, liver 47.5-58.8, muscle 44-49 HU (Lamba 2014, Boyce 2010)."
+    },
+    {
+      "id": 6,
+      "name": "muscle",
+      "label": "Skeletal muscle",
+      "color": [180, 60, 60],
+      "opacity": 0.3,
+      "visible": false,
+      "enabled": false,
+      "priority": 62,
+      "ranges": {
+        "HU": [-29, 150]
+      },
+      "spatial": "inside_body",
+      "support": {"HU": "direct"},
+      "refs": ["AUBREY2014", "MITSIOPOULOS1998", "LAMBA2014"],
+      "notes": "Optional: skeletal muscle -29..+150 HU (Aubrey 2014, direct). Same range as soft tissue; disabled by default (enabling relabels all soft tissue as muscle)."
+    },
+    {
+      "id": 7,
+      "name": "contrast_enhanced",
+      "label": "Contrast-enhanced vessels / tissue",
+      "color": [204, 0, 0],
+      "opacity": 0.7,
+      "visible": true,
+      "enabled": true,
+      "priority": 80,
+      "ranges": {
+        "HU": [150, 700]
+      },
+      "spatial": "inside_body",
+      "support": {"HU": "convention"},
+      "refs": ["BAE2010"],
+      "notes": "Iodine-enhanced blood and enhancing tissue 150..700 HU (CTA lumen commonly 150..500+ HU, open-ended, convention after Bae 2010; depends on dose, rate, kVp and timing; the upper bound is the cortical bone threshold). Shares the 150..700 HU band with cancellous bone: voxels of that band that are not connected to cortical bone (cancellous-bone connectivity rule) end up here. On unenhanced CT this class collects calcifications and dense partial-volume voxels away from bone."
+    },
+    {
+      "id": 8,
+      "name": "cancellous_bone",
+      "label": "Cancellous (trabecular) bone",
+      "color": [230, 159, 0],
+      "opacity": 0.5,
+      "visible": true,
+      "enabled": true,
+      "priority": 85,
+      "ranges": {
+        "HU": [150, 700],
+        "BONE": [0, null]
+      },
+      "spatial": "inside_body",
+      "support": {"HU": "derived", "BONE": "derived"},
+      "refs": ["PICKHARDT2013", "SCHREIBER2011", "PREVRHAL1999", "HANGARTNER2007"],
+      "notes": "Trabecular bone and bone partial volume 150..700 HU. Literature trabecular attenuation is about 100..300 HU (L1: <= 110 HU osteoporotic, > 200 HU normal; Pickhardt 2013, Schreiber 2011, derived); the band is raised to start at 150 HU (top of the soft tissue range, local calibration) and extended to the cortical threshold so thin cortex blurred below 700 HU (Prevrhal 1999) stays bone. Connectivity rule: only 150..700 HU regions connected to at least 0.5 cm3 of cortical bone keep the label (local calibration); other voxels become contrast-enhanced tissue (vessels; calcification on unenhanced CT). BONE >= 0 (local half-maximum field) within 1.5 mm of the bone exterior (field_band_mm): the outer label boundary is the half-maximum surface, while trabecular bone deeper inside (below the local threshold of its cortex) stays cancellous (local calibration). Voxels in the HU range just outside the half-maximum surface (the partial-volume layer, median about 165 HU) become soft tissue (field_fallback). The mesh is the zero level of the BONE field.",
+      "connectivity": {
+        "with": ["cortical_bone"],
+        "require_with_mm3": 500,
+        "fallback": "contrast_enhanced"
+      },
+      "mesh_field": "BONE",
+      "mesh_iso": 0,
+      "field_band_mm": 1.5,
+      "field_fallback": "soft_tissue"
+    },
+    {
+      "id": 9,
+      "name": "cortical_bone",
+      "label": "Cortical bone",
+      "color": [245, 245, 235],
+      "opacity": 0.9,
+      "visible": true,
+      "enabled": true,
+      "priority": 90,
+      "ranges": {
+        "HU": [700, 2900],
+        "BONE": [0, null]
+      },
+      "spatial": "inside_body",
+      "support": {"HU": "derived", "BONE": "derived"},
+      "refs": ["SCHNEIDER1996", "SCHNEIDER2000", "CASEY2015", "PREVRHAL1999", "HANGARTNER2007"],
+      "notes": "Dense cortical bone 700..2900 HU (the only retrieved quantitative bone range is 550-2000 HU for bone/dentine, Casey 2015; HU-density calibration after Schneider 1996/2000; derived). Thin cortex (< 2-3x the PSF FWHM) reads lower than its true density (Prevrhal 1999); edge-accurate bone surfaces use the half-maximum principle (Hangartner 2007) in the BONE field. BONE >= 0 as well (removes the outer partial-volume layer above 700 HU only where the local half-maximum is higher; those voxels become soft tissue, field_fallback); mesh = zero level of the BONE field.",
+      "mesh_field": "BONE",
+      "mesh_iso": 0,
+      "field_fallback": "soft_tissue"
+    },
+    {
+      "id": 10,
+      "name": "metal",
+      "label": "Metal / dense implant",
+      "color": [80, 200, 255],
+      "opacity": 1.0,
+      "visible": true,
+      "enabled": true,
+      "priority": 95,
+      "ranges": {
+        "HU": [2900, null]
+      },
+      "spatial": "inside_body",
+      "support": {"HU": "convention"},
+      "refs": ["COOLENS2003", "KATSURA2018"],
+      "notes": "Implants and dental fillings: the saturated tail of the CT scale. 12-bit scales saturate at 3071 HU (convention, Coolens 2003); some scanners store a lower maximum (2976 HU on the hip-implant test study), so the threshold is 2900 HU (local calibration: ct_hip_implant_01 saturates at 2976 HU; dense petrous bone of the 0.5 mm temporal-bone studies stays below about 2800 HU). Streak artefacts (Katsura 2018) are not corrected. No BONE constraint: metal exceeds the 900 HU ceiling of the local threshold, so BONE >= 0 holds for every metal voxel anyway."
+    },
+    {
+      "id": 11,
+      "name": "blood_unenhanced",
+      "label": "Unenhanced blood",
+      "color": [150, 30, 30],
+      "opacity": 0.6,
+      "visible": true,
+      "enabled": false,
+      "priority": 66,
+      "ranges": {
+        "HU": [30, 55]
+      },
+      "spatial": "inside_body",
+      "support": {"HU": "derived"},
+      "refs": ["NEW1976", "DELAVEGAMUNS2019"],
+      "notes": "Optional: unclotted blood 30..55 HU (classic 30-45 HU; measured venous sinus blood 47-49 HU, de la Vega Muns 2019; hematocrit dependent, New 1976; derived). Disabled: overlaps soft tissue."
+    },
+    {
+      "id": 12,
+      "name": "hemorrhage",
+      "label": "Acute hemorrhage / clot",
+      "color": [255, 60, 60],
+      "opacity": 0.7,
+      "visible": true,
+      "enabled": false,
+      "priority": 67,
+      "ranges": {
+        "HU": [50, 90]
+      },
+      "spatial": "inside_body",
+      "support": {"HU": "derived"},
+      "refs": ["DELAVEGAMUNS2019", "KAMALIAN2016"],
+      "notes": "Optional: acute hematoma / clot 50..90 HU (acute thrombosed sinus 66 +/- 5 HU, direct; 50-90 HU neuroradiology convention; derived). Disabled: overlaps soft tissue and needs a region of interest."
+    },
+    {
+      "id": 13,
+      "name": "calcification",
+      "label": "Calcification",
+      "color": [255, 255, 255],
+      "opacity": 0.8,
+      "visible": true,
+      "enabled": false,
+      "priority": 82,
+      "ranges": {
+        "HU": [130, 700]
+      },
+      "spatial": "inside_body",
+      "support": {"HU": "convention"},
+      "refs": ["AGATSTON1990"],
+      "notes": "Optional: calcification >= 130 HU (Agatston lesion threshold, method convention). Disabled by default; when enabled it outranks contrast-enhanced voxels (use on unenhanced CT)."
+    },
+    {
+      "id": 14,
+      "name": "dental_enamel",
+      "label": "Dental enamel",
+      "color": [255, 250, 220],
+      "opacity": 1.0,
+      "visible": true,
+      "enabled": false,
+      "priority": 92,
+      "ranges": {
+        "HU": [2500, 2900]
+      },
+      "spatial": "inside_body",
+      "support": {"HU": "derived"},
+      "refs": ["CASEY2015"],
+      "notes": "Optional: enamel > 2500 HU (equine teeth, Casey 2015; human value is a local calibration). Disabled by default (enamel otherwise counts as cortical bone or metal)."
+    }
+  ],
+  "refs": [
+    {
+      "key": "HOUNSFIELD1973",
+      "citation": "Hounsfield GN (1973). Computerized transverse axial scanning (tomography). 1. Description of system. Br J Radiol 46(552):1016-1022.",
+      "doi": "10.1259/0007-1285-46-552-1016",
+      "pmid": "4757352"
+    },
+    {
+      "key": "KVIST1988",
+      "citation": "Kvist H, Chowdhury B, Grangard U, Tylen U, Sjostrom L (1988). Total and visceral adipose-tissue volumes derived from measurements with computed tomography in adult men and women: predictive equations. Am J Clin Nutr 48(6):1351-1361.",
+      "doi": "10.1093/ajcn/48.6.1351",
+      "pmid": "3202084"
+    },
+    {
+      "key": "MITSIOPOULOS1998",
+      "citation": "Mitsiopoulos N, Baumgartner RN, Heymsfield SB, Lyons W, Gallagher D, Ross R (1998). Cadaver validation of skeletal muscle measurement by magnetic resonance imaging and computerized tomography. J Appl Physiol (1985) 85(1):115-122.",
+      "doi": "10.1152/jappl.1998.85.1.115",
+      "pmid": "9655763"
+    },
+    {
+      "key": "AUBREY2014",
+      "citation": "Aubrey J, Esfandiari N, Baracos VE, Buteau FA, Frenette J, Putman CT, Mazurak VC (2014). Measurement of skeletal muscle radiation attenuation and basis of its biological variation. Acta Physiol (Oxf) 210(3):489-497.",
+      "doi": "10.1111/apha.12224",
+      "pmid": "24393306"
+    },
+    {
+      "key": "GEVENOIS1995",
+      "citation": "Gevenois PA, de Maertelaer V, De Vuyst P, Zanen J, Yernault JC (1995). Comparison of computed density and macroscopic morphometry in pulmonary emphysema. Am J Respir Crit Care Med 152(2):653-657.",
+      "doi": "10.1164/ajrccm.152.2.7633722",
+      "pmid": "7633722"
+    },
+    {
+      "key": "GEVENOIS1996",
+      "citation": "Gevenois PA, De Vuyst P, de Maertelaer V, Zanen J, Jacobovitz D, Cosio MG, Yernault JC (1996). Comparison of computed density and microscopic morphometry in pulmonary emphysema. Am J Respir Crit Care Med 154(1):187-192.",
+      "doi": "10.1164/ajrccm.154.1.8680679",
+      "pmid": "8680679"
+    },
+    {
+      "key": "AGATSTON1990",
+      "citation": "Agatston AS, Janowitz WR, Hildner FJ, Zusmer NR, Viamonte M, Detrano R (1990). Quantification of coronary artery calcium using ultrafast computed tomography. J Am Coll Cardiol 15(4):827-832.",
+      "doi": "10.1016/0735-1097(90)90282-t",
+      "pmid": "2407762"
+    },
+    {
+      "key": "PICKHARDT2013",
+      "citation": "Pickhardt PJ, Pooler BD, Lauder T, del Rio AM, Bruce RJ, Binkley N (2013). Opportunistic screening for osteoporosis using abdominal computed tomography scans obtained for other indications. Ann Intern Med 158(8):588-595.",
+      "doi": "10.7326/0003-4819-158-8-201304160-00003",
+      "pmid": "23588747"
+    },
+    {
+      "key": "SCHREIBER2011",
+      "citation": "Schreiber JJ, Anderson PA, Rosas HG, Buchholz AL, Au AG (2011). Hounsfield units for assessing bone mineral density and strength: a tool for osteoporosis management. J Bone Joint Surg Am 93(11):1057-1063.",
+      "doi": "10.2106/JBJS.J.00160",
+      "pmid": "21655899"
+    },
+    {
+      "key": "BAE2010",
+      "citation": "Bae KT (2010). Intravenous contrast medium administration and scan timing at CT: considerations and approaches. Radiology 256(1):32-61.",
+      "doi": "10.1148/radiol.10090908",
+      "pmid": "20574084"
+    },
+    {
+      "key": "BOYCE2010",
+      "citation": "Boyce CJ, Pickhardt PJ, Kim DH, Taylor AJ, Winter TC, Bruce RJ, Lindstrom MJ, Hinshaw JL (2010). Hepatic steatosis (fatty liver disease) in asymptomatic adults identified by unenhanced low-dose CT. AJR Am J Roentgenol 194(3):623-628.",
+      "doi": "10.2214/AJR.09.2590",
+      "pmid": "20173137"
+    },
+    {
+      "key": "NEW1976",
+      "citation": "New PF, Aronow S (1976). Attenuation measurements of whole blood and blood fractions in computed tomography. Radiology 121(3 Pt 1):635-640.",
+      "doi": "10.1148/121.3.635",
+      "pmid": "981659"
+    },
+    {
+      "key": "DELAVEGAMUNS2019",
+      "citation": "de la Vega Muns G, Quencer R, Ezuddin NS, Saigal G (2019). Utility of Hounsfield unit and hematocrit values in the diagnosis of acute venous sinus thrombosis in unenhanced brain CTs in the pediatric population. Pediatr Radiol 49(2):234-239.",
+      "doi": "10.1007/s00247-018-4273-y",
+      "pmid": "30327829"
+    },
+    {
+      "key": "LAMBA2014",
+      "citation": "Lamba R, McGahan JP, Corwin MT, Li CS, Tran T, Seibert JA, Boone JM (2014). CT Hounsfield numbers of soft tissues on unenhanced abdominal CT scans: variability between two different manufacturers' MDCT scanners. AJR Am J Roentgenol 203(5):1013-1020.",
+      "doi": "10.2214/AJR.12.10037",
+      "pmid": "25341139"
+    },
+    {
+      "key": "KAMALIAN2016",
+      "citation": "Kamalian S, Lev MH, Gupta R (2016). Computed tomography imaging and angiography - principles. Handb Clin Neurol 135:3-20.",
+      "doi": "10.1016/B978-0-444-53485-9.00001-5",
+      "pmid": "27432657"
+    },
+    {
+      "key": "LEV1999",
+      "citation": "Lev MH, Farkas J, Gemmete JJ, Hossain ST, Hunter GJ, Koroshetz WJ, Gonzalez RG (1999). Acute stroke: improved nonenhanced CT detection -- benefits of soft-copy interpretation by using variable window width and center level settings. Radiology 213(1):150-155.",
+      "doi": "10.1148/radiology.213.1.r99oc10150",
+      "pmid": "10540655"
+    },
+    {
+      "key": "CASEY2015",
+      "citation": "Casey MB, Pearson GR, Perkins JD, Tremaine WH (2015). Gross, computed tomographic and histological findings in mandibular cheek teeth extracted from horses with clinical signs of pulpitis due to apical infection. Equine Vet J 47(5):557-567.",
+      "doi": "10.1111/evj.12315",
+      "pmid": "24975383"
+    },
+    {
+      "key": "SCHNEIDER1996",
+      "citation": "Schneider U, Pedroni E, Lomax A (1996). The calibration of CT Hounsfield units for radiotherapy treatment planning. Phys Med Biol 41(1):111-124.",
+      "doi": "10.1088/0031-9155/41/1/009",
+      "pmid": "8685250"
+    },
+    {
+      "key": "SCHNEIDER2000",
+      "citation": "Schneider W, Bortfeld T, Schlegel W (2000). Correlation between CT numbers and tissue parameters needed for Monte Carlo simulations of clinical dose distributions. Phys Med Biol 45(2):459-478.",
+      "doi": "10.1088/0031-9155/45/2/314",
+      "pmid": "10701515"
+    },
+    {
+      "key": "COOLENS2003",
+      "citation": "Coolens C, Childs PJ (2003). Calibration of CT Hounsfield units for radiotherapy treatment planning of patients with metallic hip prostheses: the use of the extended CT-scale. Phys Med Biol 48(11):1591-1603.",
+      "doi": "10.1088/0031-9155/48/11/308",
+      "pmid": "12817940"
+    },
+    {
+      "key": "KATSURA2018",
+      "citation": "Katsura M, Sato J, Akahane M, Kunimatsu A, Abe O (2018). Current and novel techniques for metal artifact reduction at CT: practical guide for radiologists. Radiographics 38(2):450-461.",
+      "doi": "10.1148/rg.2018170102",
+      "pmid": "29528826"
+    },
+    {
+      "key": "PREVRHAL1999",
+      "citation": "Prevrhal S, Engelke K, Kalender WA (1999). Accuracy limits for the determination of cortical width and density: the influence of object size and CT imaging parameters. Phys Med Biol 44(3):751-764.",
+      "doi": "10.1088/0031-9155/44/3/017",
+      "pmid": "10211808"
+    },
+    {
+      "key": "HANGARTNER2007",
+      "citation": "Hangartner TN (2007). Thresholding technique for accurate analysis of density and geometry in QCT, pQCT and microCT images. J Musculoskelet Neuronal Interact 7(1):9-16.",
+      "doi": null,
+      "pmid": "17396001"
+    },
+    {
+      "key": "TREECE2010",
+      "citation": "Treece GM, Gee AH, Mayhew PM, Poole KE (2010). High resolution cortical bone thickness measurement from clinical CT data. Med Image Anal 14(3):276-290.",
+      "doi": "10.1016/j.media.2010.01.003",
+      "pmid": "20163980"
+    },
+    {
+      "key": "RADIOPAEDIA_WINDOWING",
+      "citation": "Radiopaedia contributors (2024). Windowing (CT) (Radiopaedia reference article). Radiopaedia.org.",
+      "doi": null,
+      "pmid": null
+    },
+    {
+      "key": "WEBB2020",
+      "citation": "Webb WR, Brant WE, Major NM (2020). Fundamentals of Body CT (textbook, W. R. Webb, W. E. Brant, N. M. Major), 5th ed. Elsevier.",
+      "doi": null,
+      "pmid": null
+    }
+  ]
+}

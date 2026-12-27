@@ -1,0 +1,506 @@
+{
+  "version": 1,
+  "normalization": {
+    "method": "muscle_ratio",
+    "reference_channel": "T1",
+    "units": "muscle median = 1.0 in every channel",
+    "bias_correction": "n4",
+    "bias_params": {
+      "levels": 3,
+      "iterations": [
+        50,
+        50,
+        50
+      ],
+      "shrink": 2
+    },
+    "body_mask": {
+      "smooth_sigma_mm": 1.0,
+      "threshold": "otsu_T1"
+    },
+    "noise_floor": "median of lowest 20 percent of voxels outside body mask, subtracted per channel; clamp at 0",
+    "muscle_finder": {
+      "histogram_bins": 256,
+      "range_percentiles": [
+        1,
+        99.5
+      ],
+      "fat_mode_min_count_frac": 0.15,
+      "muscle_center_frac_of_fat": [
+        0.25,
+        0.65
+      ],
+      "mode_halfwidth_frac": 0.15,
+      "spatial": "largest connected component in posterior 40 percent of body",
+      "trim_mad": 1.5,
+      "trim_rounds": 2
+    },
+    "qc": {
+      "csf_over_muscle_T2_p99": [
+        4,
+        30
+      ],
+      "fat_over_muscle_T1": [
+        2,
+        3.5
+      ]
+    },
+    "alt_T2_reference": {
+      "enabled": false,
+      "reference": "csf_p99_in_canal",
+      "csf_to_muscle_ratio": 6.0
+    },
+    "notes": "Per channel n = (I - noise_floor) / median(muscle). Muscle mode found on bias-corrected T1; same mask used for T2 and STIR medians. T2 muscle is near noise floor, so optional CSF P99 reference is provided. See docs/research/mri_signal_research.md section 7.",
+    "support": "local_calibration",
+    "refs": ["MITSIOPOULOS1998", "BOTTOMLEY1984"]
+  },
+  "channels": [
+    "T2",
+    "T1",
+    "STIR"
+  ],
+  "classes": [
+    {
+      "id": 0,
+      "name": "background",
+      "label": "Background / air",
+      "color": [
+        0,
+        0,
+        0
+      ],
+      "opacity": 0.0,
+      "visible": false,
+      "priority": 0,
+      "ranges": {
+        "T2": [
+          0,
+          0.4
+        ],
+        "T1": [
+          0,
+          0.3
+        ],
+        "STIR": [
+          0,
+          0.4
+        ]
+      },
+      "spatial": "outside_body",
+      "notes": "Noise floor after subtraction; dark on all channels."
+    },
+    {
+      "id": 1,
+      "name": "csf",
+      "label": "CSF",
+      "color": [
+        86,
+        180,
+        233
+      ],
+      "opacity": 0.35,
+      "visible": true,
+      "priority": 90,
+      "ranges": {
+        "T2": [
+          3.5,
+          null
+        ],
+        "T1": [
+          0,
+          0.9
+        ],
+        "STIR": [
+          3.0,
+          null
+        ]
+      },
+      "spatial": "inside_canal",
+      "notes": "Model 6.0/0.59/5.8 x muscle. T1 dark and STIR bright separate it from fat.",
+      "allow_single_channel": true
+    },
+    {
+      "id": 2,
+      "name": "spinal_cord",
+      "label": "Spinal cord / conus",
+      "color": [
+        240,
+        228,
+        66
+      ],
+      "opacity": 0.6,
+      "visible": true,
+      "priority": 70,
+      "ranges": {
+        "T2": [
+          2.5,
+          5.5
+        ],
+        "T1": [
+          0.9,
+          1.8
+        ],
+        "STIR": [
+          1.2,
+          3.0
+        ]
+      },
+      "spatial": "inside_canal",
+      "notes": "Model 4.2/1.3/1.9. Intermediate between CSF and muscle on T2.",
+      "allow_single_channel": true
+    },
+    {
+      "id": 3,
+      "name": "cauda_equina",
+      "label": "Cauda equina nerve roots",
+      "color": [
+        230,
+        120,
+        200
+      ],
+      "opacity": 0.7,
+      "visible": true,
+      "priority": 60,
+      "ranges": {
+        "T2": [
+          1.8,
+          3.5
+        ],
+        "T1": [
+          0.8,
+          1.5
+        ],
+        "STIR": [
+          1.1,
+          2.5
+        ]
+      },
+      "spatial": "inside_canal_below_conus",
+      "notes": "Model 2.7/1.1/1.6; 1-3 voxels wide, partial volume with CSF; separable mainly spatially/morphologically.",
+      "allow_single_channel": true
+    },
+    {
+      "id": 4,
+      "name": "disc_nucleus",
+      "label": "Disc nucleus (hydrated)",
+      "color": [
+        0,
+        158,
+        115
+      ],
+      "opacity": 0.6,
+      "visible": true,
+      "priority": 75,
+      "ranges": {
+        "T2": [
+          3.0,
+          7.0
+        ],
+        "T1": [
+          0.8,
+          1.5
+        ],
+        "STIR": [
+          2.0,
+          4.5
+        ]
+      },
+      "spatial": "inside_disc",
+      "notes": "Model 4.4/1.1/3.0; T2 about 100-110 ms healthy.",
+      "allow_single_channel": true
+    },
+    {
+      "id": 5,
+      "name": "disc_annulus",
+      "label": "Disc annulus / desiccated disc",
+      "color": [
+        0,
+        92,
+        70
+      ],
+      "opacity": 0.5,
+      "visible": true,
+      "priority": 50,
+      "ranges": {
+        "T2": [
+          0.4,
+          3.0
+        ],
+        "T1": [
+          0.6,
+          1.3
+        ],
+        "STIR": [
+          0.2,
+          1.8
+        ]
+      },
+      "spatial": "inside_disc",
+      "notes": "Model about 1.0-1.2 on all channels; same as muscle, needs disc mask.",
+      "allow_single_channel": true
+    },
+    {
+      "id": 6,
+      "name": "marrow_fatty",
+      "label": "Vertebral marrow (fatty)",
+      "color": [
+        230,
+        159,
+        0
+      ],
+      "opacity": 0.4,
+      "visible": true,
+      "priority": 57,
+      "ranges": {
+        "T2": [
+          3.0,
+          6.5
+        ],
+        "T1": [
+          1.3,
+          2.9
+        ],
+        "STIR": [
+          0.3,
+          1.6
+        ]
+      },
+      "spatial": "inside_vertebral_body",
+      "notes": "Model 3.5/2.0/0.8; lower T1 bound admits red-marrow mix; fat fraction rises with age.",
+      "allow_single_channel": true
+    },
+    {
+      "id": 7,
+      "name": "marrow_edema",
+      "label": "Marrow edema-like (STIR bright)",
+      "color": [
+        213,
+        94,
+        0
+      ],
+      "opacity": 0.7,
+      "visible": true,
+      "priority": 62,
+      "ranges": {
+        "T2": [
+          3.0,
+          6.5
+        ],
+        "T1": [
+          0.5,
+          1.5
+        ],
+        "STIR": [
+          1.8,
+          5.0
+        ]
+      },
+      "spatial": "inside_vertebral_body",
+      "notes": "STIR about 2.3 x muscle vs fatty marrow below 1; Modic 1, fracture edema, tumor."
+    },
+    {
+      "id": 8,
+      "name": "low_signal",
+      "label": "Low signal (cortex/ligament/tendon/flow void)",
+      "color": [
+        90,
+        90,
+        90
+      ],
+      "opacity": 0.5,
+      "visible": false,
+      "priority": 20,
+      "ranges": {
+        "T2": [
+          0,
+          0.45
+        ],
+        "T1": [
+          0,
+          0.7
+        ],
+        "STIR": [
+          0,
+          0.5
+        ]
+      },
+      "spatial": "spine_region",
+      "notes": "Union of dark structures; not separable by intensity. Use morphology (endplate shell, canal wall, vessel tube)."
+    },
+    {
+      "id": 9,
+      "name": "fat",
+      "label": "Fat (subcutaneous/epidural/intermuscular)",
+      "color": [
+        255,
+        255,
+        153
+      ],
+      "opacity": 0.3,
+      "visible": false,
+      "priority": 56,
+      "ranges": {
+        "T2": [
+          3.0,
+          null
+        ],
+        "T1": [
+          2.3,
+          null
+        ],
+        "STIR": [
+          0,
+          1.5
+        ]
+      },
+      "spatial": "outside_vertebral_body",
+      "notes": "Model 7.9/2.8/0.5; T1 bright, STIR nulled (TI 160 ms near 0.69 x T1 fat)."
+    },
+    {
+      "id": 10,
+      "name": "muscle",
+      "label": "Skeletal muscle",
+      "color": [
+        180,
+        60,
+        60
+      ],
+      "opacity": 0.25,
+      "visible": false,
+      "priority": 40,
+      "ranges": {
+        "T2": [
+          0.2,
+          2.0
+        ],
+        "T1": [
+          0.6,
+          1.35
+        ],
+        "STIR": [
+          0.5,
+          1.6
+        ]
+      },
+      "spatial": "outside_spine",
+      "notes": "Reference tissue, 1.0 on all channels by definition."
+    },
+    {
+      "id": 11,
+      "name": "fluid",
+      "label": "Joint/cyst fluid (non-CSF)",
+      "color": [
+        0,
+        0,
+        170
+      ],
+      "opacity": 0.5,
+      "visible": true,
+      "priority": 80,
+      "ranges": {
+        "T2": [
+          3.5,
+          null
+        ],
+        "T1": [
+          0.4,
+          1.1
+        ],
+        "STIR": [
+          3.0,
+          null
+        ]
+      },
+      "spatial": "outside_canal",
+      "notes": "CSF-like (Tarlov, synovial, effusion, urine); disambiguated by location."
+    },
+    {
+      "id": 12,
+      "name": "viscera",
+      "label": "Viscera (kidney/bowel/organs)",
+      "color": [
+        153,
+        153,
+        204
+      ],
+      "opacity": 0.2,
+      "visible": false,
+      "priority": 30,
+      "ranges": {
+        "T2": [
+          1.8,
+          4.0
+        ],
+        "T1": [
+          0.9,
+          1.7
+        ],
+        "STIR": [
+          1.2,
+          3.0
+        ]
+      },
+      "spatial": "outside_spine",
+      "notes": "Kidney 3.6/1.2/2.4, bowel 2.9/1.3/1.9; liver falls in muscle range."
+    },
+    {
+      "id": 13,
+      "name": "vessels",
+      "label": "Vessels (static blood)",
+      "color": [
+        204,
+        0,
+        0
+      ],
+      "opacity": 0.7,
+      "visible": true,
+      "priority": 45,
+      "ranges": {
+        "T2": [
+          3.0,
+          null
+        ],
+        "T1": [
+          0.8,
+          1.4
+        ],
+        "STIR": [
+          2.5,
+          null
+        ]
+      },
+      "spatial": "anterior_to_vertebral_body",
+      "notes": "Static blood 7.5/1.2/4.4; flowing blood is void and falls in low_signal."
+    },
+    {
+      "id": 14,
+      "name": "posterior_elements",
+      "label": "Posterior elements (pedicles/laminae/facets/spinous)",
+      "color": [
+        160,
+        210,
+        60
+      ],
+      "opacity": 0.85,
+      "visible": true,
+      "priority": 58,
+      "ranges": {
+        "T2": [
+          3.0,
+          6.5
+        ],
+        "T1": [
+          1.7,
+          2.9
+        ],
+        "STIR": [
+          0.3,
+          1.6
+        ]
+      },
+      "spatial": "posterior_arch",
+      "notes": "Cancellous marrow of the posterior arch (pedicles, laminae, facets, spinous process): fatty-marrow-like but usually less fatty than the vertebral body. Cortex is dark (low_signal). Priority above fat so arch marrow is not called fat; muscle (T1 about 1) is excluded by the T1 lower bound.",
+      "allow_single_channel": true
+    }
+  ]
+}

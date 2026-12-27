@@ -1,0 +1,7 @@
+// Generated at configure time from third_party/fonts/Roboto-Medium.ttf (do not edit).
+// Roboto Medium, Copyright 2011 Google Inc., Apache License 2.0 (third_party/fonts/LICENSE).
+#pragma once
+static const unsigned int kDvFontTtfSize = @DV_FONT_SIZE@u;
+static const unsigned char kDvFontTtf[] = {
+@DV_FONT_BYTES@
+};

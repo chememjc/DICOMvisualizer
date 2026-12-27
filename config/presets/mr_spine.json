@@ -1,0 +1,500 @@
+{
+  "version": 2,
+  "id": "mr_spine",
+  "label": "MR spine (lumbar)",
+  "modality": "MR",
+  "region": "spine",
+  "description": "Lumbar spine MRI (T2 3D FSE, T1, STIR) with canal, conus, disc and vertebral-body spatial hints. Ranges in muscle units (paraspinal muscle median = 1.0), calibrated on the 1.5 T lumbar study; identical to the legacy config/tissues_default.json.",
+  "status": "calibrated (lumbar)",
+  "channels": [
+    {
+      "name": "T2",
+      "units": "x muscle",
+      "display_range": [0, 8],
+      "accept": ["T2"]
+    },
+    {
+      "name": "T1",
+      "units": "x muscle",
+      "display_range": [0, 8],
+      "accept": ["T1"]
+    },
+    {
+      "name": "STIR",
+      "units": "x muscle",
+      "display_range": [0, 8],
+      "accept": ["STIR", "T2FS", "PDFS"],
+      "notes": "Fat-suppressed fluid-sensitive channel: STIR preferred, T2 or PD fat-sat accepted."
+    }
+  ],
+  "normalization": {
+    "method": "muscle_ratio",
+    "reference_channel": "T1",
+    "units": "muscle median = 1.0 in every channel",
+    "bias_correction": "n4",
+    "bias_params": {
+      "levels": 3,
+      "iterations": [50, 50, 50],
+      "shrink": 2
+    },
+    "body_mask": {"smooth_sigma_mm": 1.0, "threshold": "otsu_T1"},
+    "noise_floor": "median of lowest 20 percent of voxels outside body mask, subtracted per channel; clamp at 0",
+    "muscle_finder": {
+      "histogram_bins": 256,
+      "range_percentiles": [1, 99.5],
+      "fat_mode_min_count_frac": 0.15,
+      "muscle_center_frac_of_fat": [0.25, 0.65],
+      "mode_halfwidth_frac": 0.15,
+      "spatial": "largest connected component in posterior 40 percent of body",
+      "trim_mad": 1.5,
+      "trim_rounds": 2
+    },
+    "qc": {
+      "csf_over_muscle_T2_p99": [4, 30],
+      "fat_over_muscle_T1": [2, 3.5]
+    },
+    "alt_T2_reference": {"enabled": false, "reference": "csf_p99_in_canal", "csf_to_muscle_ratio": 6.0},
+    "notes": "Per channel n = (I - noise_floor) / median(muscle). Muscle mode found on bias-corrected T1; same mask used for T2 and STIR medians. T2 muscle is near noise floor, so optional CSF P99 reference is provided. See docs/research/mri_signal_research.md section 7.",
+    "support": "local_calibration",
+    "refs": ["MITSIOPOULOS1998", "BOTTOMLEY1984"]
+  },
+  "mr_bone": {
+    "classes": true,
+    "field": true,
+    "refine": true,
+    "refine_mm": 5,
+    "marrow_class": "marrow_fatty",
+    "cortex_class": "cortical_bone",
+    "keep_classes": [
+      "marrow_edema",
+      "posterior_elements",
+      "disc_nucleus",
+      "disc_annulus",
+      "csf",
+      "spinal_cord",
+      "cauda_equina"
+    ],
+    "adjacent_mm": 3,
+    "field_name": "BONE",
+    "field_iso": 0.5,
+    "support": "local_calibration",
+    "refs": ["REICHERT2005", "DU2010"],
+    "notes": "MRI bone detection (docs/mri_bone.md): fatty marrow from the multi-channel signal, marrow space = hole-filled marrow envelope (per-slice fill in three orientations and 3-D, gaps <= 2 mm closed), cortex = dark rim outside the envelope (study-adaptive threshold between muscle and the darkest 5 pct, connected to the envelope, at least one voxel). Cortical bone gives no signal at conventional TE (Reichert 2005, Du 2010, direct); thresholds and sizes are local calibration. classes: the masks override the marrow_fatty / cortical_bone labels (keep_classes are never changed; marrow-class voxels farther than refine_mm from the detected bone are re-classified); field: field_BONE.nii.gz (smooth bone envelope, surface 0.5) is written and the cortical_bone mesh is its 0.5 level."
+  },
+  "classes": [
+    {
+      "id": 0,
+      "name": "background",
+      "label": "Background / air",
+      "color": [0, 0, 0],
+      "opacity": 0.0,
+      "visible": false,
+      "enabled": true,
+      "priority": 0,
+      "ranges": {
+        "T2": [0, 0.4],
+        "T1": [0, 0.3],
+        "STIR": [0, 0.4]
+      },
+      "spatial": "outside_body",
+      "notes": "Noise floor after subtraction; dark on all channels. Calibrated on the local 1.5 T lumbar study (mri_lumbar); regression baseline tests/baselines.",
+      "support": "convention",
+      "refs": []
+    },
+    {
+      "id": 1,
+      "name": "csf",
+      "label": "CSF",
+      "color": [86, 180, 233],
+      "opacity": 0.35,
+      "visible": true,
+      "enabled": true,
+      "priority": 90,
+      "ranges": {
+        "T2": [3.5, null],
+        "T1": [0, 0.9],
+        "STIR": [3.0, null]
+      },
+      "spatial": "inside_canal",
+      "allow_single_channel": true,
+      "notes": "Model 6.0/0.59/5.8 x muscle. T1 dark and STIR bright separate it from fat. Calibrated on the local 1.5 T lumbar study (mri_lumbar); regression baseline tests/baselines.",
+      "support": {"T2": "local_calibration", "T1": "derived", "STIR": "local_calibration"},
+      "refs": ["BOTTOMLEY1984", "BOJORQUEZ2017"]
+    },
+    {
+      "id": 2,
+      "name": "spinal_cord",
+      "label": "Spinal cord / conus",
+      "color": [240, 228, 66],
+      "opacity": 0.6,
+      "visible": true,
+      "enabled": true,
+      "priority": 70,
+      "ranges": {
+        "T2": [2.5, 5.5],
+        "T1": [0.9, 1.8],
+        "STIR": [1.2, 3.0]
+      },
+      "spatial": "inside_canal",
+      "allow_single_channel": true,
+      "notes": "Model 4.2/1.3/1.9. Intermediate between CSF and muscle on T2. Calibrated on the local 1.5 T lumbar study (mri_lumbar); regression baseline tests/baselines.",
+      "support": {
+        "T2": "local_calibration",
+        "T1": "local_calibration",
+        "STIR": "local_calibration"
+      },
+      "refs": ["BOTTOMLEY1984"]
+    },
+    {
+      "id": 3,
+      "name": "cauda_equina",
+      "label": "Cauda equina nerve roots",
+      "color": [230, 120, 200],
+      "opacity": 0.7,
+      "visible": true,
+      "enabled": true,
+      "priority": 60,
+      "ranges": {
+        "T2": [1.8, 3.5],
+        "T1": [0.8, 1.5],
+        "STIR": [1.1, 2.5]
+      },
+      "spatial": "inside_canal_below_conus",
+      "allow_single_channel": true,
+      "notes": "Model 2.7/1.1/1.6; 1-3 voxels wide, partial volume with CSF; separable mainly spatially/morphologically. Calibrated on the local 1.5 T lumbar study (mri_lumbar); regression baseline tests/baselines.",
+      "support": {
+        "T2": "local_calibration",
+        "T1": "local_calibration",
+        "STIR": "local_calibration"
+      },
+      "refs": ["BOTTOMLEY1984"]
+    },
+    {
+      "id": 4,
+      "name": "disc_nucleus",
+      "label": "Disc nucleus (hydrated)",
+      "color": [0, 158, 115],
+      "opacity": 0.6,
+      "visible": true,
+      "enabled": true,
+      "priority": 75,
+      "ranges": {
+        "T2": [3.0, 7.0],
+        "T1": [0.8, 1.5],
+        "STIR": [2.0, 4.5]
+      },
+      "spatial": "inside_disc",
+      "allow_single_channel": true,
+      "notes": "Model 4.4/1.1/3.0; T2 about 100-110 ms healthy. Calibrated on the local 1.5 T lumbar study (mri_lumbar); regression baseline tests/baselines.",
+      "support": {"T2": "local_calibration", "T1": "derived", "STIR": "local_calibration"},
+      "refs": ["BOJORQUEZ2017", "BOTTOMLEY1984"]
+    },
+    {
+      "id": 5,
+      "name": "disc_annulus",
+      "label": "Disc annulus / desiccated disc",
+      "color": [0, 92, 70],
+      "opacity": 0.5,
+      "visible": true,
+      "enabled": true,
+      "priority": 50,
+      "ranges": {
+        "T2": [0.4, 3.0],
+        "T1": [0.6, 1.3],
+        "STIR": [0.2, 1.8]
+      },
+      "spatial": "inside_disc",
+      "allow_single_channel": true,
+      "notes": "Model about 1.0-1.2 on all channels; same as muscle, needs disc mask. Calibrated on the local 1.5 T lumbar study (mri_lumbar); regression baseline tests/baselines.",
+      "support": {
+        "T2": "local_calibration",
+        "T1": "local_calibration",
+        "STIR": "local_calibration"
+      },
+      "refs": ["BOTTOMLEY1984"]
+    },
+    {
+      "id": 6,
+      "name": "marrow_fatty",
+      "label": "Vertebral marrow (fatty)",
+      "color": [230, 159, 0],
+      "opacity": 0.4,
+      "visible": true,
+      "enabled": true,
+      "priority": 57,
+      "ranges": {
+        "T2": [3.0, 6.5],
+        "T1": [1.3, 2.9],
+        "STIR": [0.3, 1.6]
+      },
+      "spatial": "inside_vertebral_body",
+      "allow_single_channel": true,
+      "notes": "Model 3.5/2.0/0.8; lower T1 bound admits red-marrow mix; fat fraction rises with age. Calibrated on the local 1.5 T lumbar study (mri_lumbar); regression baseline tests/baselines.",
+      "support": {"T2": "local_calibration", "T1": "derived", "STIR": "derived"},
+      "refs": ["KUGEL2001", "GRIFFITH2005", "BAUM2012", "DEBAZELAIRE2004"]
+    },
+    {
+      "id": 7,
+      "name": "marrow_edema",
+      "label": "Marrow edema-like (STIR bright)",
+      "color": [213, 94, 0],
+      "opacity": 0.7,
+      "visible": true,
+      "enabled": true,
+      "priority": 62,
+      "ranges": {
+        "T2": [3.0, 6.5],
+        "T1": [0.5, 1.5],
+        "STIR": [1.8, 5.0]
+      },
+      "spatial": "inside_vertebral_body",
+      "notes": "STIR about 2.3 x muscle vs fatty marrow below 1; Modic 1, fracture edema, tumor. Calibrated on the local 1.5 T lumbar study (mri_lumbar); regression baseline tests/baselines.",
+      "support": {"T2": "local_calibration", "T1": "derived", "STIR": "local_calibration"},
+      "refs": ["DEBAZELAIRE2004", "KUGEL2001"]
+    },
+    {
+      "id": 8,
+      "name": "low_signal",
+      "label": "Low signal (cortex/ligament/tendon/flow void)",
+      "color": [90, 90, 90],
+      "opacity": 0.5,
+      "visible": false,
+      "enabled": true,
+      "priority": 20,
+      "ranges": {
+        "T2": [0, 0.45],
+        "T1": [0, 0.7],
+        "STIR": [0, 0.5]
+      },
+      "spatial": "spine_region",
+      "notes": "Union of dark structures; not separable by intensity. Use morphology (endplate shell, canal wall, vessel tube). Calibrated on the local 1.5 T lumbar study (mri_lumbar); regression baseline tests/baselines.",
+      "support": {"T2": "direct", "T1": "direct", "STIR": "direct"},
+      "refs": ["REICHERT2005", "DU2010", "ROBSON2003", "SILVA1994"]
+    },
+    {
+      "id": 9,
+      "name": "fat",
+      "label": "Fat (subcutaneous/epidural/intermuscular)",
+      "color": [255, 255, 153],
+      "opacity": 0.3,
+      "visible": false,
+      "enabled": true,
+      "priority": 56,
+      "ranges": {
+        "T2": [3.0, null],
+        "T1": [2.3, null],
+        "STIR": [0, 1.5]
+      },
+      "spatial": "outside_vertebral_body",
+      "notes": "Model 7.9/2.8/0.5; T1 bright, STIR nulled (TI 160 ms near 0.69 x T1 fat). Calibrated on the local 1.5 T lumbar study (mri_lumbar); regression baseline tests/baselines.",
+      "support": {"T2": "local_calibration", "T1": "derived", "STIR": "derived"},
+      "refs": ["BOTTOMLEY1984", "DEBAZELAIRE2004", "JORDAN2013", "STANISZ2005", "BOJORQUEZ2017"]
+    },
+    {
+      "id": 10,
+      "name": "muscle",
+      "label": "Skeletal muscle",
+      "color": [180, 60, 60],
+      "opacity": 0.25,
+      "visible": false,
+      "enabled": true,
+      "priority": 40,
+      "ranges": {
+        "T2": [0.2, 2.0],
+        "T1": [0.6, 1.35],
+        "STIR": [0.5, 1.6]
+      },
+      "spatial": "outside_spine",
+      "notes": "Reference tissue, 1.0 on all channels by definition. Calibrated on the local 1.5 T lumbar study (mri_lumbar); regression baseline tests/baselines.",
+      "support": {"T2": "convention", "T1": "convention", "STIR": "convention"},
+      "refs": ["MITSIOPOULOS1998"]
+    },
+    {
+      "id": 11,
+      "name": "fluid",
+      "label": "Joint/cyst fluid (non-CSF)",
+      "color": [0, 0, 170],
+      "opacity": 0.5,
+      "visible": true,
+      "enabled": true,
+      "priority": 80,
+      "ranges": {
+        "T2": [3.5, null],
+        "T1": [0.4, 1.1],
+        "STIR": [3.0, null]
+      },
+      "spatial": "outside_canal",
+      "notes": "CSF-like (Tarlov, synovial, effusion, urine); disambiguated by location. Calibrated on the local 1.5 T lumbar study (mri_lumbar); regression baseline tests/baselines.",
+      "support": {"T2": "local_calibration", "T1": "derived", "STIR": "local_calibration"},
+      "refs": ["BOTTOMLEY1984"]
+    },
+    {
+      "id": 12,
+      "name": "viscera",
+      "label": "Viscera (kidney/bowel/organs)",
+      "color": [153, 153, 204],
+      "opacity": 0.2,
+      "visible": false,
+      "enabled": true,
+      "priority": 30,
+      "ranges": {
+        "T2": [1.8, 4.0],
+        "T1": [0.9, 1.7],
+        "STIR": [1.2, 3.0]
+      },
+      "spatial": "outside_spine",
+      "notes": "Kidney 3.6/1.2/2.4, bowel 2.9/1.3/1.9; liver falls in muscle range. Calibrated on the local 1.5 T lumbar study (mri_lumbar); regression baseline tests/baselines.",
+      "support": {"T2": "local_calibration", "T1": "derived", "STIR": "local_calibration"},
+      "refs": ["DEBAZELAIRE2004"]
+    },
+    {
+      "id": 13,
+      "name": "vessels",
+      "label": "Vessels (static blood)",
+      "color": [204, 0, 0],
+      "opacity": 0.7,
+      "visible": true,
+      "enabled": true,
+      "priority": 45,
+      "ranges": {
+        "T2": [3.0, null],
+        "T1": [0.8, 1.4],
+        "STIR": [2.5, null]
+      },
+      "spatial": "anterior_to_vertebral_body",
+      "notes": "Static blood 7.5/1.2/4.4; flowing blood is void and falls in low_signal. Calibrated on the local 1.5 T lumbar study (mri_lumbar); regression baseline tests/baselines.",
+      "support": {
+        "T2": "local_calibration",
+        "T1": "local_calibration",
+        "STIR": "local_calibration"
+      },
+      "refs": ["BOTTOMLEY1984"]
+    },
+    {
+      "id": 14,
+      "name": "posterior_elements",
+      "label": "Posterior elements (pedicles/laminae/facets/spinous)",
+      "color": [160, 210, 60],
+      "opacity": 0.85,
+      "visible": true,
+      "enabled": true,
+      "priority": 58,
+      "ranges": {
+        "T2": [3.0, 6.5],
+        "T1": [1.7, 2.9],
+        "STIR": [0.3, 1.6]
+      },
+      "spatial": "posterior_arch",
+      "allow_single_channel": true,
+      "notes": "Cancellous marrow of the posterior arch (pedicles, laminae, facets, spinous process): fatty-marrow-like but usually less fatty than the vertebral body. Cortex is dark (low_signal). Priority above fat so arch marrow is not called fat; muscle (T1 about 1) is excluded by the T1 lower bound. Calibrated on the local 1.5 T lumbar study (mri_lumbar); regression baseline tests/baselines.",
+      "support": {"T2": "local_calibration", "T1": "local_calibration", "STIR": "derived"},
+      "refs": ["KUGEL2001"]
+    },
+    {
+      "id": 15,
+      "name": "cortical_bone",
+      "label": "Cortical bone (MRI bone detection)",
+      "color": [245, 245, 235],
+      "opacity": 0.9,
+      "visible": true,
+      "enabled": true,
+      "priority": 95,
+      "ranges": {},
+      "spatial": "inside_bone_cortex",
+      "assigned_by": "mr_bone",
+      "mesh_field": "BONE",
+      "mesh_iso": 0.5,
+      "support": "derived",
+      "refs": ["REICHERT2005", "DU2010"],
+      "notes": "Assigned only by the MRI bone detection (mr_bone block): the dark cortex rim outside the marrow envelope plus a one-voxel minimum shell. Cortical bone T2* < 1 ms gives no signal at conventional TE (Reichert 2005, Du 2010; derived: no intensity range). Not assigned with --mr-bone-classes off. Mesh = 0.5 level of field_BONE (smooth bone envelope)."
+    }
+  ],
+  "segment": {
+    "morphOpenRadius": 1,
+    "majorityRadius": 1,
+    "minComponentMm3": 150,
+    "componentFrac": 0.002,
+    "minPresentChannels": 2
+  },
+  "display": {"gray_channel": "T2", "window": "auto"},
+  "refs": [
+    {
+      "key": "MITSIOPOULOS1998",
+      "citation": "Mitsiopoulos N, Baumgartner RN, Heymsfield SB, Lyons W, Gallagher D, Ross R (1998). Cadaver validation of skeletal muscle measurement by magnetic resonance imaging and computerized tomography. J Appl Physiol (1985) 85(1):115-122.",
+      "doi": "10.1152/jappl.1998.85.1.115",
+      "pmid": "9655763"
+    },
+    {
+      "key": "SILVA1994",
+      "citation": "Silva MJ, Wang C, Keaveny TM, Hayes WC (1994). Direct and computed tomography thickness measurements of the human, lumbar vertebral shell and endplate. Bone 15(4):409-414.",
+      "doi": "10.1016/8756-3282(94)90817-6",
+      "pmid": "7917579"
+    },
+    {
+      "key": "DEBAZELAIRE2004",
+      "citation": "de Bazelaire CMJ, Duhamel GD, Rofsky NM, Alsop DC (2004). MR imaging relaxation times of abdominal and pelvic tissues measured in vivo at 3.0 T: preliminary results. Radiology 230(3):652-659.",
+      "doi": "10.1148/radiol.2303021331",
+      "pmid": "14990831"
+    },
+    {
+      "key": "JORDAN2013",
+      "citation": "Jordan CD, Saranathan M, Bangerter NK, Hargreaves BA, Gold GE (2013). Musculoskeletal MRI at 3.0 T and 7.0 T: a comparison of relaxation times and image contrast. Eur J Radiol 82(5):734-739.",
+      "doi": "10.1016/j.ejrad.2011.09.021",
+      "pmid": "22172536"
+    },
+    {
+      "key": "STANISZ2005",
+      "citation": "Stanisz GJ, Odrobina EE, Pun J, Escaravage M, Graham SJ, Bronskill MJ, Henkelman RM (2005). T1, T2 relaxation and magnetization transfer in tissue at 3T. Magn Reson Med 54(3):507-512.",
+      "doi": "10.1002/mrm.20605",
+      "pmid": "16086319"
+    },
+    {
+      "key": "BOJORQUEZ2017",
+      "citation": "Bojorquez JZ, Bricq S, Acquitter C, Brunotte F, Walker PM, Lalande A (2017). What are normal relaxation times of tissues at 3 T?. Magn Reson Imaging 35:69-80.",
+      "doi": "10.1016/j.mri.2016.08.021",
+      "pmid": "27594531"
+    },
+    {
+      "key": "BOTTOMLEY1984",
+      "citation": "Bottomley PA, Foster TH, Argersinger RE, Pfeifer LM (1984). A review of normal tissue hydrogen NMR relaxation times and relaxation mechanisms from 1-100 MHz. Med Phys 11(4):425-448.",
+      "doi": "10.1118/1.595535",
+      "pmid": "6482839"
+    },
+    {
+      "key": "REICHERT2005",
+      "citation": "Reichert ILH, Robson MD, Gatehouse PD, He T, Chappell KE, Holmes J, Girgis S, Bydder GM (2005). Magnetic resonance imaging of cortical bone with ultrashort TE pulse sequences. Magn Reson Imaging 23(5):611-618.",
+      "doi": "10.1016/j.mri.2005.02.017",
+      "pmid": "16051035"
+    },
+    {
+      "key": "DU2010",
+      "citation": "Du J, Carl M, Bydder M, Takahashi A, Chung CB, Bydder GM (2010). Qualitative and quantitative ultrashort echo time (UTE) imaging of cortical bone. J Magn Reson 207(2):304-311.",
+      "doi": "10.1016/j.jmr.2010.09.013",
+      "pmid": "20980179"
+    },
+    {
+      "key": "ROBSON2003",
+      "citation": "Robson MD, Gatehouse PD, Bydder M, Bydder GM (2003). Magnetic resonance: an introduction to ultrashort TE (UTE) imaging. J Comput Assist Tomogr 27(6):825-846.",
+      "doi": "10.1097/00004728-200311000-00001",
+      "pmid": "14600447"
+    },
+    {
+      "key": "KUGEL2001",
+      "citation": "Kugel H, Jung C, Schulte O, Heindel W (2001). Age- and sex-specific differences in the 1H-spectrum of vertebral bone marrow. J Magn Reson Imaging 13(2):263-268.",
+      "doi": "10.1002/1522-2586(200102)13:2<263::aid-jmri1038>3.0.co;2-m",
+      "pmid": "11169833"
+    },
+    {
+      "key": "GRIFFITH2005",
+      "citation": "Griffith JF, Yeung DKW, Antonio GE, Lee FKH, Hong AWL, Wong SYS, Lau EMC, Leung PC (2005). Vertebral bone mineral density, marrow perfusion, and fat content in healthy men and men with osteoporosis: dynamic contrast-enhanced MR imaging and MR spectroscopy. Radiology 236(3):945-951.",
+      "doi": "10.1148/radiol.2363041425",
+      "pmid": "16055699"
+    },
+    {
+      "key": "BAUM2012",
+      "citation": "Baum T, Yap SP, Karampinos DC, Nardo L, Kuo D, Burghardt AJ, Masharani UB, Schwartz AV, Li X, Link TM (2012). Does vertebral bone marrow fat content correlate with abdominal adipose tissue, lumbar spine bone mineral density, and blood biomarkers in women with type 2 diabetes mellitus?. J Magn Reson Imaging 35(1):117-124.",
+      "doi": "10.1002/jmri.22757",
+      "pmid": "22190287"
+    }
+  ]
+}

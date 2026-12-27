@@ -1,0 +1,9 @@
+// Generated at configure time from config/presets/*.json (do not edit).
+#pragma once
+struct DvEmbeddedPreset {
+    const char* id;
+    const char* json;
+};
+static const DvEmbeddedPreset kEmbeddedPresets[] = {
+@DV_PRESET_ENTRIES@
+};

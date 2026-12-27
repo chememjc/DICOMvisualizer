@@ -1,0 +1,323 @@
+{
+  "version": 2,
+  "id": "mr_generic",
+  "label": "MR generic (any body region)",
+  "modality": "MR",
+  "region": "generic",
+  "description": "Generic MRI (T2, T1, STIR or T2 fat-sat) for regions without a dedicated preset. Muscle reference over the whole body mask; ranges in muscle units; T1 derived, fluid-sensitive ranges calibrated on the public breast, knee and abdomen studies.",
+  "status": "derived + local calib.",
+  "channels": [
+    {
+      "name": "T2",
+      "units": "x muscle",
+      "display_range": [0, 8],
+      "accept": ["T2"]
+    },
+    {
+      "name": "T1",
+      "units": "x muscle",
+      "display_range": [0, 8],
+      "accept": ["T1"]
+    },
+    {
+      "name": "STIR",
+      "units": "x muscle",
+      "display_range": [0, 8],
+      "accept": ["STIR", "T2FS", "PDFS"]
+    }
+  ],
+  "normalization": {
+    "method": "reference_tissue",
+    "reference": "muscle",
+    "reference_channel": "T1",
+    "units": "muscle median = 1.0 in every channel",
+    "muscle_finder": {
+      "histogram_bins": 256,
+      "range_percentiles": [1, 99.5],
+      "fat_mode_min_count_frac": 0.15,
+      "muscle_center_frac_of_fat": [0.25, 0.65],
+      "mode_halfwidth_frac": 0.15,
+      "trim_mad": 1.5,
+      "trim_rounds": 2,
+      "spatial": "largest connected component of the whole body mask (no posterior constraint outside the spine)"
+    },
+    "qc": {
+      "fat_over_muscle_T1": [2, 3.5]
+    },
+    "notes": "Per channel n = (I - noise_floor) / median(muscle). Falls back to the body P40-P60 median (QC flagged) when no fat/muscle mode pair is found.",
+    "support": "convention",
+    "refs": ["MITSIOPOULOS1998", "BOTTOMLEY1984"]
+  },
+  "mr_bone": {
+    "classes": true,
+    "field": true,
+    "refine": true,
+    "refine_mm": 5,
+    "marrow_class": "marrow",
+    "cortex_class": "cortical_bone",
+    "keep_classes": ["marrow_edema"],
+    "adjacent_mm": 3,
+    "field_name": "BONE",
+    "field_iso": 0.5,
+    "support": "local_calibration",
+    "refs": ["REICHERT2005", "DU2010"],
+    "notes": "MRI bone detection (docs/mri_bone.md): fatty marrow from the multi-channel signal, marrow space = hole-filled marrow envelope (per-slice fill in three orientations and 3-D, gaps <= 2 mm closed), cortex = dark rim outside the envelope (study-adaptive threshold between muscle and the darkest 5 pct, connected to the envelope, at least one voxel). Cortical bone gives no signal at conventional TE (Reichert 2005, Du 2010, direct); thresholds and sizes are local calibration. classes: the masks override the marrow / cortical_bone labels (keep_classes are never changed; marrow-class voxels farther than refine_mm from the detected bone are re-classified); field: field_BONE.nii.gz (smooth bone envelope, surface 0.5) is written and the cortical_bone mesh is its 0.5 level."
+  },
+  "classes": [
+    {
+      "id": 0,
+      "name": "background",
+      "label": "Background / air",
+      "color": [0, 0, 0],
+      "opacity": 0.0,
+      "visible": false,
+      "enabled": true,
+      "priority": 0,
+      "ranges": {"T2": null, "T1": null, "STIR": null},
+      "spatial": "outside_body",
+      "notes": "Everything outside the body mask.",
+      "support": "convention",
+      "refs": []
+    },
+    {
+      "id": 1,
+      "name": "fluid",
+      "label": "Fluid",
+      "color": [86, 180, 233],
+      "opacity": 0.5,
+      "visible": true,
+      "enabled": true,
+      "priority": 80,
+      "ranges": {
+        "T2": [3.5, null],
+        "T1": [null, 1.0],
+        "STIR": [3.0, null]
+      },
+      "spatial": "inside_body",
+      "support": {"T2": "local_calibration", "T1": "derived", "STIR": "local_calibration"},
+      "refs": ["BOTTOMLEY1984", "JORDAN2013"],
+      "notes": "T1 model 0.53..1.24 (derived); T2/STIR compressed versus the model (local calibration, see mr_abdomen_pelvis)."
+    },
+    {
+      "id": 2,
+      "name": "fat",
+      "label": "Fat",
+      "color": [255, 255, 153],
+      "opacity": 0.3,
+      "visible": false,
+      "enabled": true,
+      "priority": 56,
+      "ranges": {
+        "T2": [2.5, null],
+        "T1": [2.0, null],
+        "STIR": [null, 1.2]
+      },
+      "spatial": "inside_body",
+      "support": {"T2": "local_calibration", "T1": "derived", "STIR": "derived"},
+      "refs": ["BOTTOMLEY1984", "DEBAZELAIRE2004", "JORDAN2013", "STANISZ2005", "BOJORQUEZ2017"],
+      "notes": "Model T1 2.11..3.57, STIR ~0 (derived)."
+    },
+    {
+      "id": 3,
+      "name": "marrow",
+      "label": "Bone marrow (fatty)",
+      "color": [230, 159, 0],
+      "opacity": 0.5,
+      "visible": true,
+      "enabled": true,
+      "priority": 55,
+      "ranges": {
+        "T2": [1.5, 6.5],
+        "T1": [1.3, 2.0],
+        "STIR": [null, 1.4]
+      },
+      "spatial": "inside_body",
+      "support": {"T2": "local_calibration", "T1": "local_calibration", "STIR": "derived"},
+      "refs": ["JORDAN2013", "KUGEL2001"],
+      "notes": "Model T1 1.85..3.13 (fatty) / 1.2..1.96 (red); band below fat (local calibration, see mr_joint)."
+    },
+    {
+      "id": 4,
+      "name": "marrow_edema",
+      "label": "Marrow edema / red marrow",
+      "color": [213, 94, 0],
+      "opacity": 0.5,
+      "visible": true,
+      "enabled": false,
+      "priority": 62,
+      "ranges": {
+        "T2": [2.5, 6.5],
+        "T1": [0.5, 1.5],
+        "STIR": [1.8, 5.0]
+      },
+      "spatial": "inside_body",
+      "support": {"T2": "local_calibration", "T1": "derived", "STIR": "local_calibration"},
+      "refs": ["DEBAZELAIRE2004", "KUGEL2001"],
+      "notes": "Disabled by default: without a bone mask it overlaps soft tissue and fluid."
+    },
+    {
+      "id": 5,
+      "name": "soft_tissue",
+      "label": "Soft tissue (glandular, organ)",
+      "color": [230, 120, 120],
+      "opacity": 0.4,
+      "visible": false,
+      "enabled": true,
+      "priority": 30,
+      "ranges": {
+        "T2": [1.8, 4.0],
+        "T1": [0.8, 1.8],
+        "STIR": [1.1, 3.0]
+      },
+      "spatial": "inside_body",
+      "support": {"T2": "local_calibration", "T1": "derived", "STIR": "local_calibration"},
+      "refs": ["DEBAZELAIRE2004", "STANISZ2005"],
+      "notes": "Parenchymal organs and glandular tissue: model T1 0.9..1.6 (derived); T2/STIR local calibration."
+    },
+    {
+      "id": 6,
+      "name": "muscle",
+      "label": "Skeletal muscle",
+      "color": [180, 60, 60],
+      "opacity": 0.25,
+      "visible": false,
+      "enabled": true,
+      "priority": 40,
+      "ranges": {
+        "T2": [0.45, 1.8],
+        "T1": [0.6, 1.35],
+        "STIR": [0.5, 1.6]
+      },
+      "spatial": "inside_body",
+      "support": {"T2": "convention", "T1": "convention", "STIR": "convention"},
+      "refs": ["MITSIOPOULOS1998"],
+      "notes": "Reference tissue: 1.0 by definition (convention)."
+    },
+    {
+      "id": 7,
+      "name": "low_signal",
+      "label": "Cortical bone / air / tendon",
+      "color": [90, 90, 90],
+      "opacity": 0.5,
+      "visible": false,
+      "enabled": true,
+      "priority": 20,
+      "ranges": {
+        "T2": [null, 0.45],
+        "T1": [null, 0.6],
+        "STIR": [null, 0.5]
+      },
+      "spatial": "inside_body",
+      "support": {"T2": "direct", "T1": "direct", "STIR": "direct"},
+      "refs": ["REICHERT2005", "DU2010", "ROBSON2003"],
+      "notes": "Cortical bone T2* < 1 ms (direct)."
+    },
+    {
+      "id": 8,
+      "name": "flow_void",
+      "label": "Flow void (vessels)",
+      "color": [204, 0, 0],
+      "opacity": 0.6,
+      "visible": true,
+      "enabled": false,
+      "priority": 25,
+      "ranges": {
+        "T2": [null, 0.3],
+        "T1": [null, 0.4],
+        "STIR": [null, 0.3]
+      },
+      "spatial": "inside_body",
+      "support": {"T2": "convention", "T1": "convention", "STIR": "convention"},
+      "refs": [],
+      "notes": "Disabled: not separable from cortex by intensity."
+    },
+    {
+      "id": 9,
+      "name": "cortical_bone",
+      "label": "Cortical bone (MRI bone detection)",
+      "color": [245, 245, 235],
+      "opacity": 0.9,
+      "visible": true,
+      "enabled": true,
+      "priority": 95,
+      "ranges": {},
+      "spatial": "inside_bone_cortex",
+      "assigned_by": "mr_bone",
+      "mesh_field": "BONE",
+      "mesh_iso": 0.5,
+      "support": "derived",
+      "refs": ["REICHERT2005", "DU2010"],
+      "notes": "Assigned only by the MRI bone detection (mr_bone block): the dark cortex rim outside the marrow envelope plus a one-voxel minimum shell. Cortical bone T2* < 1 ms gives no signal at conventional TE (Reichert 2005, Du 2010; derived: no intensity range). Not assigned with --mr-bone-classes off. Mesh = 0.5 level of field_BONE (smooth bone envelope)."
+    }
+  ],
+  "segment": {
+    "morphOpenRadius": 1,
+    "majorityRadius": 1,
+    "minComponentMm3": 150,
+    "componentFrac": 0.002,
+    "minPresentChannels": 2
+  },
+  "display": {"gray_channel": "T1", "window": "auto"},
+  "refs": [
+    {
+      "key": "MITSIOPOULOS1998",
+      "citation": "Mitsiopoulos N, Baumgartner RN, Heymsfield SB, Lyons W, Gallagher D, Ross R (1998). Cadaver validation of skeletal muscle measurement by magnetic resonance imaging and computerized tomography. J Appl Physiol (1985) 85(1):115-122.",
+      "doi": "10.1152/jappl.1998.85.1.115",
+      "pmid": "9655763"
+    },
+    {
+      "key": "DEBAZELAIRE2004",
+      "citation": "de Bazelaire CMJ, Duhamel GD, Rofsky NM, Alsop DC (2004). MR imaging relaxation times of abdominal and pelvic tissues measured in vivo at 3.0 T: preliminary results. Radiology 230(3):652-659.",
+      "doi": "10.1148/radiol.2303021331",
+      "pmid": "14990831"
+    },
+    {
+      "key": "JORDAN2013",
+      "citation": "Jordan CD, Saranathan M, Bangerter NK, Hargreaves BA, Gold GE (2013). Musculoskeletal MRI at 3.0 T and 7.0 T: a comparison of relaxation times and image contrast. Eur J Radiol 82(5):734-739.",
+      "doi": "10.1016/j.ejrad.2011.09.021",
+      "pmid": "22172536"
+    },
+    {
+      "key": "STANISZ2005",
+      "citation": "Stanisz GJ, Odrobina EE, Pun J, Escaravage M, Graham SJ, Bronskill MJ, Henkelman RM (2005). T1, T2 relaxation and magnetization transfer in tissue at 3T. Magn Reson Med 54(3):507-512.",
+      "doi": "10.1002/mrm.20605",
+      "pmid": "16086319"
+    },
+    {
+      "key": "BOJORQUEZ2017",
+      "citation": "Bojorquez JZ, Bricq S, Acquitter C, Brunotte F, Walker PM, Lalande A (2017). What are normal relaxation times of tissues at 3 T?. Magn Reson Imaging 35:69-80.",
+      "doi": "10.1016/j.mri.2016.08.021",
+      "pmid": "27594531"
+    },
+    {
+      "key": "BOTTOMLEY1984",
+      "citation": "Bottomley PA, Foster TH, Argersinger RE, Pfeifer LM (1984). A review of normal tissue hydrogen NMR relaxation times and relaxation mechanisms from 1-100 MHz. Med Phys 11(4):425-448.",
+      "doi": "10.1118/1.595535",
+      "pmid": "6482839"
+    },
+    {
+      "key": "REICHERT2005",
+      "citation": "Reichert ILH, Robson MD, Gatehouse PD, He T, Chappell KE, Holmes J, Girgis S, Bydder GM (2005). Magnetic resonance imaging of cortical bone with ultrashort TE pulse sequences. Magn Reson Imaging 23(5):611-618.",
+      "doi": "10.1016/j.mri.2005.02.017",
+      "pmid": "16051035"
+    },
+    {
+      "key": "DU2010",
+      "citation": "Du J, Carl M, Bydder M, Takahashi A, Chung CB, Bydder GM (2010). Qualitative and quantitative ultrashort echo time (UTE) imaging of cortical bone. J Magn Reson 207(2):304-311.",
+      "doi": "10.1016/j.jmr.2010.09.013",
+      "pmid": "20980179"
+    },
+    {
+      "key": "ROBSON2003",
+      "citation": "Robson MD, Gatehouse PD, Bydder M, Bydder GM (2003). Magnetic resonance: an introduction to ultrashort TE (UTE) imaging. J Comput Assist Tomogr 27(6):825-846.",
+      "doi": "10.1097/00004728-200311000-00001",
+      "pmid": "14600447"
+    },
+    {
+      "key": "KUGEL2001",
+      "citation": "Kugel H, Jung C, Schulte O, Heindel W (2001). Age- and sex-specific differences in the 1H-spectrum of vertebral bone marrow. J Magn Reson Imaging 13(2):263-268.",
+      "doi": "10.1002/1522-2586(200102)13:2<263::aid-jmri1038>3.0.co;2-m",
+      "pmid": "11169833"
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+# Local, never committed: data aliases (symlinks to raw studies), PHI denylist, host settings
+local/
+# Raw study data (PHI, large) and downloaded public test data
+dicom/
+testdata/*
+!testdata/MANIFEST.md
+!testdata/README.md
+*.dcm
+DICOMDIR
+# Build and generated outputs
+build/
+build-*/
+out/
+*.nii
+*.nii.gz
+*.nrrd
+*.raw
+__pycache__/
+*.pyc
+.DS_Store
+# Meshes stay out of git; small sample meshes may be force-added
+*.glb
+*.gltf
+*.ply
+*.stl
+*.obj
+*.mtl
+*.3mf
+# viewer caches / state
+dicomview_cache/
+dicomview_state*.json
+.wt/

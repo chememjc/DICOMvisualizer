@@ -1,0 +1,1718 @@
+{
+ "ct_classes": [
+  {
+   "name": "air_outside_body",
+   "lo": -1024,
+   "hi": -500,
+   "refs": [
+    "HOUNSFIELD1973"
+   ],
+   "support": "convention",
+   "notes": "Air = -1000 HU by definition; the air/skin boundary (partial volume) lies around -400..-500 HU, so a body mask threshold of about -500 HU is a local calibration choice, not a published value."
+  },
+  {
+   "name": "lung_parenchyma_normal",
+   "lo": -900,
+   "hi": -700,
+   "refs": [
+    "GEVENOIS1995",
+    "GEVENOIS1996"
+   ],
+   "support": "convention",
+   "notes": "Normal aerated lung roughly -900..-700 HU depends on inspiration level. Lower bound for emphysema -950 is direct."
+  },
+  {
+   "name": "emphysema_low_attenuation_lung",
+   "lo": -1024,
+   "hi": -950,
+   "refs": [
+    "GEVENOIS1995",
+    "GEVENOIS1996"
+   ],
+   "support": "direct",
+   "notes": "-950 HU is the threshold best matching macroscopic/microscopic emphysema (thresholds -900..-970 tested). -910 HU is common but not stated in the abstracts (convention)."
+  },
+  {
+   "name": "fat_adipose_tissue",
+   "lo": -190,
+   "hi": -30,
+   "refs": [
+    "AUBREY2014",
+    "MITSIOPOULOS1998",
+    "KVIST1988",
+    "LAMBA2014"
+   ],
+   "support": "direct",
+   "notes": "Aubrey 2014 states -190..-30 HU. Alternative narrower -150..-50 HU is convention (reduces partial volume). Measured subcutaneous fat means -103..-113 HU (Lamba)."
+  },
+  {
+   "name": "skeletal_muscle",
+   "lo": -29,
+   "hi": 150,
+   "refs": [
+    "AUBREY2014",
+    "MITSIOPOULOS1998",
+    "LAMBA2014"
+   ],
+   "support": "direct",
+   "notes": "-29..+150 is the segmentation range; healthy muscle mean about 44..49 HU (psoas, Lamba). Low-attenuation muscle / myosteatosis sub-range -29..+29 HU is convention (not verified in a retrieved abstract)."
+  },
+  {
+   "name": "water_fluid_csf",
+   "lo": 0,
+   "hi": 20,
+   "refs": [
+    "HOUNSFIELD1973"
+   ],
+   "support": "convention",
+   "notes": "Water = 0 HU by definition; CSF/simple fluid typically 0..15-20 HU. Numeric CSF range is textbook convention."
+  },
+  {
+   "name": "soft_tissue_generic",
+   "lo": 20,
+   "hi": 80,
+   "refs": [
+    "LAMBA2014",
+    "BOYCE2010"
+   ],
+   "support": "derived",
+   "notes": "Union of measured unenhanced organ means: kidney 24.5-29.5, spleen 37.7-44.3, liver 47.5-58.8, muscle 44-49 HU, with SD margin."
+  },
+  {
+   "name": "blood_unenhanced",
+   "lo": 30,
+   "hi": 55,
+   "refs": [
+    "NEW1976",
+    "DELAVEGAMUNS2019"
+   ],
+   "support": "derived",
+   "notes": "Classic 30..45 HU but measured control venous sinus blood 47-49 HU (children); depends on hematocrit (New & Aronow). Default widened to 30..55."
+  },
+  {
+   "name": "liver_unenhanced",
+   "lo": 45,
+   "hi": 70,
+   "refs": [
+    "BOYCE2010",
+    "KODAMA2007",
+    "LAMBA2014"
+   ],
+   "support": "direct",
+   "notes": "Mean 58.8 +/- 10.8 HU (Boyce, n=3357); 47.5-50.4 (Lamba). <= 40 HU suggests steatosis; liver/spleen ratio <= 1.1 also used; Kodama favours liver-only measurement. Scanner dependent."
+  },
+  {
+   "name": "spleen_unenhanced",
+   "lo": 35,
+   "hi": 55,
+   "refs": [
+    "LAMBA2014",
+    "BOYCE2010"
+   ],
+   "support": "derived",
+   "notes": "Lamba 37.7-44.3 HU; with liver/spleen ratio > 1.1 normal (Boyce) spleen is usually a bit lower than liver."
+  },
+  {
+   "name": "kidney_unenhanced",
+   "lo": 20,
+   "hi": 40,
+   "refs": [
+    "LAMBA2014"
+   ],
+   "support": "direct",
+   "notes": "Renal cortex 24.5-29.5 HU in Lamba; range widened for medulla/scanner variation."
+  },
+  {
+   "name": "brain_gray_matter",
+   "lo": 32,
+   "hi": 45,
+   "refs": [
+    "KAMALIAN2016",
+    "WANG2018GWR"
+   ],
+   "support": "convention",
+   "notes": "Textbook 35-45 HU. Gray/white ratio on CT is only about 1.1-1.2, so GM and WM overlap in noise; treat GM/WM split as low confidence."
+  },
+  {
+   "name": "brain_white_matter",
+   "lo": 20,
+   "hi": 35,
+   "refs": [
+    "KAMALIAN2016",
+    "WANG2018GWR"
+   ],
+   "support": "convention",
+   "notes": "Textbook 20-30 HU; upper bound widened to respect GM/WM ratio ~1.1-1.2 and noise."
+  },
+  {
+   "name": "acute_hemorrhage_clot",
+   "lo": 50,
+   "hi": 90,
+   "refs": [
+    "DELAVEGAMUNS2019",
+    "KAMALIAN2016"
+   ],
+   "support": "derived",
+   "notes": "Acute thrombosed sinus 66.2 +/- 5.3 HU (direct, pediatric); acute hematoma 50..90 HU is neuroradiology convention (not quoted in retrieved abstracts)."
+  },
+  {
+   "name": "iv_contrast_enhanced_vessel",
+   "lo": 150,
+   "hi": 500,
+   "refs": [
+    "BAE2010"
+   ],
+   "support": "convention",
+   "notes": "Arterial-phase CTA lumen commonly 150..500+ HU; depends on iodine dose, rate, kVp and timing. Open-ended above 500."
+  },
+  {
+   "name": "calcification",
+   "lo": 130,
+   "hi": 3071,
+   "refs": [
+    "AGATSTON1990"
+   ],
+   "support": "convention",
+   "notes": "130 HU is the Agatston lesion threshold (method convention, not stated in the abstract)."
+  },
+  {
+   "name": "cancellous_trabecular_bone",
+   "lo": 100,
+   "hi": 300,
+   "refs": [
+    "PICKHARDT2013",
+    "SCHREIBER2011"
+   ],
+   "support": "derived",
+   "notes": "L1 trabecular: <= 110 HU strongly specific for osteoporosis, <= 160 HU sensitive, NPV 99 pct above 200 HU (Pickhardt). Healthy young adults higher (up to ~300). Contrast does not materially change values."
+  },
+  {
+   "name": "cortical_bone",
+   "lo": 700,
+   "hi": 2000,
+   "refs": [
+    "CASEY2015",
+    "SCHNEIDER1996",
+    "SCHNEIDER2000",
+    "PREVRHAL1999"
+   ],
+   "support": "derived",
+   "notes": "Only quantitative bone range retrieved: 550-2000 HU for bone/dentine/cement (equine). Measured cortical HU falls in thin cortex (< 2-3x FWHM; Prevrhal) due to partial volume. Open-ended above 2000."
+  },
+  {
+   "name": "dental_enamel",
+   "lo": 2500,
+   "hi": 3071,
+   "refs": [
+    "CASEY2015"
+   ],
+   "support": "derived",
+   "notes": "Enamel > 2500 HU (equine teeth); human enamel value is convention/local calibration. Clips at 3071 on 12-bit scale."
+  },
+  {
+   "name": "metal_implant",
+   "lo": 3000,
+   "hi": 3071,
+   "refs": [
+    "COOLENS2003",
+    "KATSURA2018"
+   ],
+   "support": "convention",
+   "notes": "12-bit CT scale saturates at 3071 HU; extended CT scale needed to separate metals (Coolens). Metal causes streaks, beam hardening, photon starvation (Katsura). Threshold > ~2500-3000 HU is local calibration."
+  }
+ ],
+ "ct_windows": [
+  {
+   "name": "brain",
+   "center": 40,
+   "width": 80,
+   "refs": [
+    "RADIOPAEDIA_WINDOWING",
+    "LEV1999"
+   ],
+   "support": "convention",
+   "notes": "Lev 1999 locally used standard center 20 / width 80; 40/80 is the widely listed preset."
+  },
+  {
+   "name": "subdural",
+   "center": 50,
+   "width": 130,
+   "refs": [
+    "RADIOPAEDIA_WINDOWING"
+   ],
+   "support": "convention",
+   "notes": "Radiopaedia subdural window W130/L50; alternative L70-100, W150-300."
+  },
+  {
+   "name": "subdural_alt",
+   "center": 75,
+   "width": 215,
+   "refs": [
+    "RADIOPAEDIA_WINDOWING"
+   ],
+   "support": "convention",
+   "notes": ""
+  },
+  {
+   "name": "stroke",
+   "center": 32,
+   "width": 8,
+   "refs": [
+    "LEV1999"
+   ],
+   "support": "direct",
+   "notes": "Lev 1999: initial level 32 HU, width 8 HU, user-adjusted."
+  },
+  {
+   "name": "temporal_bone",
+   "center": 600,
+   "width": 2800,
+   "refs": [
+    "RADIOPAEDIA_WINDOWING"
+   ],
+   "support": "convention",
+   "notes": ""
+  },
+  {
+   "name": "temporal_bone_alt",
+   "center": 700,
+   "width": 4000,
+   "refs": [
+    "RADIOPAEDIA_WINDOWING"
+   ],
+   "support": "convention",
+   "notes": ""
+  },
+  {
+   "name": "soft_tissue",
+   "center": 40,
+   "width": 400,
+   "refs": [
+    "WEBB2020"
+   ],
+   "support": "convention",
+   "notes": ""
+  },
+  {
+   "name": "soft_tissue_alt",
+   "center": 50,
+   "width": 350,
+   "refs": [
+    "WEBB2020",
+    "RADIOPAEDIA_WINDOWING"
+   ],
+   "support": "convention",
+   "notes": ""
+  },
+  {
+   "name": "liver",
+   "center": 60,
+   "width": 150,
+   "refs": [
+    "RADIOPAEDIA_WINDOWING"
+   ],
+   "support": "convention",
+   "notes": "Radiopaedia lists level 30 / width 150; level 60 is common practice (range 30-60) -- local choice."
+  },
+  {
+   "name": "mediastinum",
+   "center": 50,
+   "width": 350,
+   "refs": [
+    "RADIOPAEDIA_WINDOWING",
+    "WEBB2020"
+   ],
+   "support": "convention",
+   "notes": ""
+  },
+  {
+   "name": "lung",
+   "center": -600,
+   "width": 1500,
+   "refs": [
+    "RADIOPAEDIA_WINDOWING",
+    "WEBB2020"
+   ],
+   "support": "convention",
+   "notes": ""
+  },
+  {
+   "name": "lung_alt",
+   "center": -700,
+   "width": 1500,
+   "refs": [
+    "WEBB2020"
+   ],
+   "support": "convention",
+   "notes": ""
+  },
+  {
+   "name": "bone",
+   "center": 400,
+   "width": 1800,
+   "refs": [
+    "RADIOPAEDIA_WINDOWING"
+   ],
+   "support": "convention",
+   "notes": ""
+  },
+  {
+   "name": "bone_alt",
+   "center": 500,
+   "width": 2000,
+   "refs": [
+    "WEBB2020"
+   ],
+   "support": "convention",
+   "notes": ""
+  },
+  {
+   "name": "bone_alt2",
+   "center": 300,
+   "width": 1500,
+   "refs": [
+    "WEBB2020"
+   ],
+   "support": "convention",
+   "notes": ""
+  },
+  {
+   "name": "metal",
+   "center": 1000,
+   "width": 4000,
+   "refs": [
+    "COOLENS2003"
+   ],
+   "support": "local calibration",
+   "notes": "No published preset retrieved; Coolens 2003 says display window must be chosen per implant material on the extended CT scale. Default is a local calibration."
+  }
+ ],
+ "mr_relaxation": [
+  {
+   "tissue": "fat (subcutaneous)",
+   "field_T": 3.0,
+   "T1_ms": 393,
+   "T2_ms": 58,
+   "refs": [
+    "DEBAZELAIRE2004",
+    "JORDAN2013"
+   ],
+   "support": "direct (3 T, mean of two studies); 1.5 T derived"
+  },
+  {
+   "tissue": "fat (subcutaneous)",
+   "field_T": 1.5,
+   "T1_ms": 325,
+   "T2_ms": 63.0,
+   "refs": [
+    "DEBAZELAIRE2004",
+    "JORDAN2013",
+    "DEBAZELAIRE2004",
+    "GOLD2004",
+    "BOTTOMLEY1984"
+   ],
+   "support": "derived: 3 T value scaled by de Bazelaire 2004 mean change (T1 x 1/1.21, T2 x 1/0.92); not a measured 1.5 T value"
+  },
+  {
+   "tissue": "fatty (yellow) marrow",
+   "field_T": 3.0,
+   "T1_ms": 381,
+   "T2_ms": 52,
+   "refs": [
+    "JORDAN2013"
+   ],
+   "support": "direct (3 T femoral marrow); 1.5 T derived"
+  },
+  {
+   "tissue": "fatty (yellow) marrow",
+   "field_T": 1.5,
+   "T1_ms": 315,
+   "T2_ms": 56.5,
+   "refs": [
+    "JORDAN2013",
+    "DEBAZELAIRE2004",
+    "GOLD2004",
+    "BOTTOMLEY1984"
+   ],
+   "support": "derived: 3 T value scaled by de Bazelaire 2004 mean change (T1 x 1/1.21, T2 x 1/0.92); not a measured 1.5 T value"
+  },
+  {
+   "tissue": "red marrow (vertebral, mixed)",
+   "field_T": 3.0,
+   "T1_ms": 586,
+   "T2_ms": 49,
+   "refs": [
+    "DEBAZELAIRE2004",
+    "KUGEL2001"
+   ],
+   "support": "direct (3 T L4 marrow); 1.5 T derived"
+  },
+  {
+   "tissue": "red marrow (vertebral, mixed)",
+   "field_T": 1.5,
+   "T1_ms": 484,
+   "T2_ms": 53.3,
+   "refs": [
+    "DEBAZELAIRE2004",
+    "KUGEL2001",
+    "DEBAZELAIRE2004",
+    "GOLD2004",
+    "BOTTOMLEY1984"
+   ],
+   "support": "derived: 3 T value scaled by de Bazelaire 2004 mean change (T1 x 1/1.21, T2 x 1/0.92); not a measured 1.5 T value"
+  },
+  {
+   "tissue": "skeletal muscle",
+   "field_T": 3.0,
+   "T1_ms": 1077,
+   "T2_ms": 29,
+   "refs": [
+    "DEBAZELAIRE2004",
+    "JORDAN2013"
+   ],
+   "support": "direct (3 T; T1 mean of 898 and 1256); 1.5 T derived"
+  },
+  {
+   "tissue": "skeletal muscle",
+   "field_T": 1.5,
+   "T1_ms": 890,
+   "T2_ms": 31.5,
+   "refs": [
+    "DEBAZELAIRE2004",
+    "JORDAN2013",
+    "DEBAZELAIRE2004",
+    "GOLD2004",
+    "BOTTOMLEY1984"
+   ],
+   "support": "derived: 3 T value scaled by de Bazelaire 2004 mean change (T1 x 1/1.21, T2 x 1/0.92); not a measured 1.5 T value"
+  },
+  {
+   "tissue": "tendon/ligament",
+   "field_T": 3.0,
+   "T1_ms": 1000,
+   "T2_ms": 5,
+   "refs": [
+    "ROBSON2003"
+   ],
+   "support": "convention: short T2 (a few ms), value is an estimate"
+  },
+  {
+   "tissue": "tendon/ligament",
+   "field_T": 1.5,
+   "T1_ms": 826,
+   "T2_ms": 5.4,
+   "refs": [
+    "ROBSON2003",
+    "DEBAZELAIRE2004",
+    "GOLD2004",
+    "BOTTOMLEY1984"
+   ],
+   "support": "derived: 3 T value scaled by de Bazelaire 2004 mean change (T1 x 1/1.21, T2 x 1/0.92); not a measured 1.5 T value"
+  },
+  {
+   "tissue": "fluid / joint fluid",
+   "field_T": 3.0,
+   "T1_ms": 2565,
+   "T2_ms": 653,
+   "refs": [
+    "JORDAN2013"
+   ],
+   "support": "direct (3 T synovial fluid); 1.5 T derived"
+  },
+  {
+   "tissue": "fluid / joint fluid",
+   "field_T": 1.5,
+   "T1_ms": 2120,
+   "T2_ms": 709.8,
+   "refs": [
+    "JORDAN2013",
+    "DEBAZELAIRE2004",
+    "GOLD2004",
+    "BOTTOMLEY1984"
+   ],
+   "support": "derived: 3 T value scaled by de Bazelaire 2004 mean change (T1 x 1/1.21, T2 x 1/0.92); not a measured 1.5 T value"
+  },
+  {
+   "tissue": "CSF",
+   "field_T": 3.0,
+   "T1_ms": 4000,
+   "T2_ms": 2000,
+   "refs": [
+    "BOJORQUEZ2017"
+   ],
+   "support": "convention (free water, T1 ~4 s, T2 ~2 s)"
+  },
+  {
+   "tissue": "CSF",
+   "field_T": 1.5,
+   "T1_ms": 3306,
+   "T2_ms": 2173.9,
+   "refs": [
+    "BOJORQUEZ2017",
+    "DEBAZELAIRE2004",
+    "GOLD2004",
+    "BOTTOMLEY1984"
+   ],
+   "support": "derived: 3 T value scaled by de Bazelaire 2004 mean change (T1 x 1/1.21, T2 x 1/0.92); not a measured 1.5 T value"
+  },
+  {
+   "tissue": "hyaline cartilage",
+   "field_T": 3.0,
+   "T1_ms": 1016,
+   "T2_ms": 39,
+   "refs": [
+    "JORDAN2013"
+   ],
+   "support": "direct (3 T); 1.5 T derived"
+  },
+  {
+   "tissue": "hyaline cartilage",
+   "field_T": 1.5,
+   "T1_ms": 840,
+   "T2_ms": 42.4,
+   "refs": [
+    "JORDAN2013",
+    "DEBAZELAIRE2004",
+    "GOLD2004",
+    "BOTTOMLEY1984"
+   ],
+   "support": "derived: 3 T value scaled by de Bazelaire 2004 mean change (T1 x 1/1.21, T2 x 1/0.92); not a measured 1.5 T value"
+  },
+  {
+   "tissue": "intervertebral disc",
+   "field_T": 3.0,
+   "T1_ms": 1100,
+   "T2_ms": 90,
+   "refs": [
+    "BOJORQUEZ2017"
+   ],
+   "support": "convention estimate (not verified)"
+  },
+  {
+   "tissue": "intervertebral disc",
+   "field_T": 1.5,
+   "T1_ms": 909,
+   "T2_ms": 97.8,
+   "refs": [
+    "BOJORQUEZ2017",
+    "DEBAZELAIRE2004",
+    "GOLD2004",
+    "BOTTOMLEY1984"
+   ],
+   "support": "derived: 3 T value scaled by de Bazelaire 2004 mean change (T1 x 1/1.21, T2 x 1/0.92); not a measured 1.5 T value"
+  },
+  {
+   "tissue": "brain gray matter",
+   "field_T": 3.0,
+   "T1_ms": 1331,
+   "T2_ms": 95,
+   "refs": [
+    "WANSAPURA1999",
+    "BOJORQUEZ2017"
+   ],
+   "support": "T1 direct (3 T); T2 convention"
+  },
+  {
+   "tissue": "brain gray matter",
+   "field_T": 1.5,
+   "T1_ms": 1100,
+   "T2_ms": 103.3,
+   "refs": [
+    "WANSAPURA1999",
+    "BOJORQUEZ2017",
+    "DEBAZELAIRE2004",
+    "GOLD2004",
+    "BOTTOMLEY1984"
+   ],
+   "support": "derived: 3 T value scaled by de Bazelaire 2004 mean change (T1 x 1/1.21, T2 x 1/0.92); not a measured 1.5 T value"
+  },
+  {
+   "tissue": "brain white matter",
+   "field_T": 3.0,
+   "T1_ms": 832,
+   "T2_ms": 70,
+   "refs": [
+    "WANSAPURA1999",
+    "BOJORQUEZ2017"
+   ],
+   "support": "T1 direct (3 T); T2 convention"
+  },
+  {
+   "tissue": "brain white matter",
+   "field_T": 1.5,
+   "T1_ms": 688,
+   "T2_ms": 76.1,
+   "refs": [
+    "WANSAPURA1999",
+    "BOJORQUEZ2017",
+    "DEBAZELAIRE2004",
+    "GOLD2004",
+    "BOTTOMLEY1984"
+   ],
+   "support": "derived: 3 T value scaled by de Bazelaire 2004 mean change (T1 x 1/1.21, T2 x 1/0.92); not a measured 1.5 T value"
+  },
+  {
+   "tissue": "liver",
+   "field_T": 3.0,
+   "T1_ms": 809,
+   "T2_ms": 34,
+   "refs": [
+    "DEBAZELAIRE2004"
+   ],
+   "support": "direct (3 T); 1.5 T derived"
+  },
+  {
+   "tissue": "liver",
+   "field_T": 1.5,
+   "T1_ms": 669,
+   "T2_ms": 37.0,
+   "refs": [
+    "DEBAZELAIRE2004",
+    "DEBAZELAIRE2004",
+    "GOLD2004",
+    "BOTTOMLEY1984"
+   ],
+   "support": "derived: 3 T value scaled by de Bazelaire 2004 mean change (T1 x 1/1.21, T2 x 1/0.92); not a measured 1.5 T value"
+  },
+  {
+   "tissue": "spleen",
+   "field_T": 3.0,
+   "T1_ms": 1328,
+   "T2_ms": 61,
+   "refs": [
+    "DEBAZELAIRE2004"
+   ],
+   "support": "direct (3 T); 1.5 T derived"
+  },
+  {
+   "tissue": "spleen",
+   "field_T": 1.5,
+   "T1_ms": 1098,
+   "T2_ms": 66.3,
+   "refs": [
+    "DEBAZELAIRE2004",
+    "DEBAZELAIRE2004",
+    "GOLD2004",
+    "BOTTOMLEY1984"
+   ],
+   "support": "derived: 3 T value scaled by de Bazelaire 2004 mean change (T1 x 1/1.21, T2 x 1/0.92); not a measured 1.5 T value"
+  },
+  {
+   "tissue": "kidney",
+   "field_T": 3.0,
+   "T1_ms": 1340,
+   "T2_ms": 78,
+   "refs": [
+    "DEBAZELAIRE2004"
+   ],
+   "support": "direct (3 T, cortex/medulla mean); 1.5 T derived"
+  },
+  {
+   "tissue": "kidney",
+   "field_T": 1.5,
+   "T1_ms": 1107,
+   "T2_ms": 84.8,
+   "refs": [
+    "DEBAZELAIRE2004",
+    "DEBAZELAIRE2004",
+    "GOLD2004",
+    "BOTTOMLEY1984"
+   ],
+   "support": "derived: 3 T value scaled by de Bazelaire 2004 mean change (T1 x 1/1.21, T2 x 1/0.92); not a measured 1.5 T value"
+  },
+  {
+   "tissue": "cortical bone",
+   "field_T": 3.0,
+   "T1_ms": 223,
+   "T2_ms": 0.39,
+   "refs": [
+    "REICHERT2005",
+    "DU2010"
+   ],
+   "support": "direct (T1 ~223 ms, T2* ~0.39-0.5 ms)"
+  },
+  {
+   "tissue": "cortical bone",
+   "field_T": 1.5,
+   "T1_ms": 184,
+   "T2_ms": 0.39,
+   "refs": [
+    "REICHERT2005",
+    "DU2010",
+    "DEBAZELAIRE2004",
+    "GOLD2004",
+    "BOTTOMLEY1984"
+   ],
+   "support": "derived: 3 T value scaled by de Bazelaire 2004 mean change (T1 x 1/1.21, T2 x 1/0.92); not a measured 1.5 T value"
+  }
+ ],
+ "mr_ratios": [
+  {
+   "tissue": "fat (subcutaneous)",
+   "T1w": [
+    2.11,
+    3.57
+   ],
+   "T2w": [
+    4.51,
+    8.18
+   ],
+   "STIR": [
+    0.0,
+    0.0
+   ],
+   "PD": [
+    1.23,
+    2.04
+   ],
+   "assumptions": "Spin-echo model S = PD*(1-exp(-TR/T1))*exp(-TE/T2), ratio to skeletal muscle at the same field. T1w SE TR/TE 500/15 ms; T2w FSE TR/TE 4000/100 ms; PD TR/TE 2500/15 ms; STIR S = PD*|1-2exp(-TI/T1)+exp(-TR/T1)|*exp(-TE/T2), TR/TE 4000/60, TI = 0.693*T1(fat) (fat null; fat-suppressed fluid-sensitive proxy). Range = min/max over 1.5 T and 3 T, widened by x0.8 / x1.25 for relaxation-time spread (Bojorquez 2017). PD values are relative water/fat proton density estimates (convention). Relaxation basis: direct (3 T, mean of two studies); 1.5 T derived.",
+   "refs": [
+    "DEBAZELAIRE2004",
+    "JORDAN2013",
+    "BOTTOMLEY1984"
+   ]
+  },
+  {
+   "tissue": "fatty (yellow) marrow",
+   "T1w": [
+    1.85,
+    3.13
+   ],
+   "T2w": [
+    3.34,
+    5.96
+   ],
+   "STIR": [
+    0.08,
+    0.13
+   ],
+   "PD": [
+    1.06,
+    1.76
+   ],
+   "assumptions": "Spin-echo model S = PD*(1-exp(-TR/T1))*exp(-TE/T2), ratio to skeletal muscle at the same field. T1w SE TR/TE 500/15 ms; T2w FSE TR/TE 4000/100 ms; PD TR/TE 2500/15 ms; STIR S = PD*|1-2exp(-TI/T1)+exp(-TR/T1)|*exp(-TE/T2), TR/TE 4000/60, TI = 0.693*T1(fat) (fat null; fat-suppressed fluid-sensitive proxy). Range = min/max over 1.5 T and 3 T, widened by x0.8 / x1.25 for relaxation-time spread (Bojorquez 2017). PD values are relative water/fat proton density estimates (convention). Relaxation basis: direct (3 T femoral marrow); 1.5 T derived.",
+   "refs": [
+    "JORDAN2013",
+    "BOTTOMLEY1984"
+   ]
+  },
+  {
+   "tissue": "red marrow (vertebral, mixed)",
+   "T1w": [
+    1.2,
+    1.96
+   ],
+   "T2w": [
+    2.44,
+    4.3
+   ],
+   "STIR": [
+    0.68,
+    1.16
+   ],
+   "PD": [
+    0.85,
+    1.39
+   ],
+   "assumptions": "Spin-echo model S = PD*(1-exp(-TR/T1))*exp(-TE/T2), ratio to skeletal muscle at the same field. T1w SE TR/TE 500/15 ms; T2w FSE TR/TE 4000/100 ms; PD TR/TE 2500/15 ms; STIR S = PD*|1-2exp(-TI/T1)+exp(-TR/T1)|*exp(-TE/T2), TR/TE 4000/60, TI = 0.693*T1(fat) (fat null; fat-suppressed fluid-sensitive proxy). Range = min/max over 1.5 T and 3 T, widened by x0.8 / x1.25 for relaxation-time spread (Bojorquez 2017). PD values are relative water/fat proton density estimates (convention). Relaxation basis: direct (3 T L4 marrow); 1.5 T derived.",
+   "refs": [
+    "DEBAZELAIRE2004",
+    "KUGEL2001",
+    "BOTTOMLEY1984"
+   ]
+  },
+  {
+   "tissue": "skeletal muscle",
+   "T1w": [
+    1.0,
+    1.0
+   ],
+   "T2w": [
+    1.0,
+    1.0
+   ],
+   "STIR": [
+    1.0,
+    1.0
+   ],
+   "PD": [
+    1.0,
+    1.0
+   ],
+   "assumptions": "Spin-echo model S = PD*(1-exp(-TR/T1))*exp(-TE/T2), ratio to skeletal muscle at the same field. T1w SE TR/TE 500/15 ms; T2w FSE TR/TE 4000/100 ms; PD TR/TE 2500/15 ms; STIR S = PD*|1-2exp(-TI/T1)+exp(-TR/T1)|*exp(-TE/T2), TR/TE 4000/60, TI = 0.693*T1(fat) (fat null; fat-suppressed fluid-sensitive proxy). Range = min/max over 1.5 T and 3 T, widened by x0.8 / x1.25 for relaxation-time spread (Bojorquez 2017). PD values are relative water/fat proton density estimates (convention). Relaxation basis: direct (3 T; T1 mean of 898 and 1256); 1.5 T derived.",
+   "refs": [
+    "DEBAZELAIRE2004",
+    "JORDAN2013",
+    "BOTTOMLEY1984"
+   ]
+  },
+  {
+   "tissue": "tendon/ligament",
+   "T1w": [
+    0.0,
+    0.1
+   ],
+   "T2w": [
+    0.0,
+    0.05
+   ],
+   "STIR": [
+    0.0,
+    0.05
+   ],
+   "PD": [
+    0.0,
+    0.1
+   ],
+   "assumptions": "Spin-echo model S = PD*(1-exp(-TR/T1))*exp(-TE/T2), ratio to skeletal muscle at the same field. T1w SE TR/TE 500/15 ms; T2w FSE TR/TE 4000/100 ms; PD TR/TE 2500/15 ms; STIR S = PD*|1-2exp(-TI/T1)+exp(-TR/T1)|*exp(-TE/T2), TR/TE 4000/60, TI = 0.693*T1(fat) (fat null; fat-suppressed fluid-sensitive proxy). Range = min/max over 1.5 T and 3 T, widened by x0.8 / x1.25 for relaxation-time spread (Bojorquez 2017). PD values are relative water/fat proton density estimates (convention). Relaxation basis: convention: short T2 (a few ms), value is an estimate. T2 of a few ms, T2w ratio ~0; UTE shows signal.",
+   "refs": [
+    "ROBSON2003",
+    "BOTTOMLEY1984"
+   ]
+  },
+  {
+   "tissue": "fluid / joint fluid",
+   "T1w": [
+    0.78,
+    1.24
+   ],
+   "T2w": [
+    18.05,
+    34.56
+   ],
+   "STIR": [
+    7.47,
+    12.71
+   ],
+   "PD": [
+    1.15,
+    1.84
+   ],
+   "assumptions": "Spin-echo model S = PD*(1-exp(-TR/T1))*exp(-TE/T2), ratio to skeletal muscle at the same field. T1w SE TR/TE 500/15 ms; T2w FSE TR/TE 4000/100 ms; PD TR/TE 2500/15 ms; STIR S = PD*|1-2exp(-TI/T1)+exp(-TR/T1)|*exp(-TE/T2), TR/TE 4000/60, TI = 0.693*T1(fat) (fat null; fat-suppressed fluid-sensitive proxy). Range = min/max over 1.5 T and 3 T, widened by x0.8 / x1.25 for relaxation-time spread (Bojorquez 2017). PD values are relative water/fat proton density estimates (convention). Relaxation basis: direct (3 T synovial fluid); 1.5 T derived.",
+   "refs": [
+    "JORDAN2013",
+    "BOTTOMLEY1984"
+   ]
+  },
+  {
+   "tissue": "CSF",
+   "T1w": [
+    0.53,
+    0.83
+   ],
+   "T2w": [
+    16.42,
+    30.67
+   ],
+   "STIR": [
+    6.96,
+    11.51
+   ],
+   "PD": [
+    0.87,
+    1.43
+   ],
+   "assumptions": "Spin-echo model S = PD*(1-exp(-TR/T1))*exp(-TE/T2), ratio to skeletal muscle at the same field. T1w SE TR/TE 500/15 ms; T2w FSE TR/TE 4000/100 ms; PD TR/TE 2500/15 ms; STIR S = PD*|1-2exp(-TI/T1)+exp(-TR/T1)|*exp(-TE/T2), TR/TE 4000/60, TI = 0.693*T1(fat) (fat null; fat-suppressed fluid-sensitive proxy). Range = min/max over 1.5 T and 3 T, widened by x0.8 / x1.25 for relaxation-time spread (Bojorquez 2017). PD values are relative water/fat proton density estimates (convention). Relaxation basis: convention (free water, T1 ~4 s, T2 ~2 s).",
+   "refs": [
+    "BOJORQUEZ2017",
+    "BOTTOMLEY1984"
+   ]
+  },
+  {
+   "tissue": "hyaline cartilage",
+   "T1w": [
+    0.9,
+    1.42
+   ],
+   "T2w": [
+    1.72,
+    2.89
+   ],
+   "STIR": [
+    1.19,
+    1.95
+   ],
+   "PD": [
+    0.87,
+    1.37
+   ],
+   "assumptions": "Spin-echo model S = PD*(1-exp(-TR/T1))*exp(-TE/T2), ratio to skeletal muscle at the same field. T1w SE TR/TE 500/15 ms; T2w FSE TR/TE 4000/100 ms; PD TR/TE 2500/15 ms; STIR S = PD*|1-2exp(-TI/T1)+exp(-TR/T1)|*exp(-TE/T2), TR/TE 4000/60, TI = 0.693*T1(fat) (fat null; fat-suppressed fluid-sensitive proxy). Range = min/max over 1.5 T and 3 T, widened by x0.8 / x1.25 for relaxation-time spread (Bojorquez 2017). PD values are relative water/fat proton density estimates (convention). Relaxation basis: direct (3 T); 1.5 T derived.",
+   "refs": [
+    "JORDAN2013",
+    "BOTTOMLEY1984"
+   ]
+  },
+  {
+   "tissue": "intervertebral disc",
+   "T1w": [
+    1.13,
+    1.81
+   ],
+   "T2w": [
+    7.14,
+    13.4
+   ],
+   "STIR": [
+    3.06,
+    5.34
+   ],
+   "PD": [
+    1.14,
+    1.83
+   ],
+   "assumptions": "Spin-echo model S = PD*(1-exp(-TR/T1))*exp(-TE/T2), ratio to skeletal muscle at the same field. T1w SE TR/TE 500/15 ms; T2w FSE TR/TE 4000/100 ms; PD TR/TE 2500/15 ms; STIR S = PD*|1-2exp(-TI/T1)+exp(-TR/T1)|*exp(-TE/T2), TR/TE 4000/60, TI = 0.693*T1(fat) (fat null; fat-suppressed fluid-sensitive proxy). Range = min/max over 1.5 T and 3 T, widened by x0.8 / x1.25 for relaxation-time spread (Bojorquez 2017). PD values are relative water/fat proton density estimates (convention). Relaxation basis: convention estimate (not verified).",
+   "refs": [
+    "BOJORQUEZ2017",
+    "BOTTOMLEY1984"
+   ]
+  },
+  {
+   "tissue": "brain gray matter",
+   "T1w": [
+    0.96,
+    1.53
+   ],
+   "T2w": [
+    7.25,
+    13.53
+   ],
+   "STIR": [
+    3.39,
+    5.85
+   ],
+   "PD": [
+    1.08,
+    1.7
+   ],
+   "assumptions": "Spin-echo model S = PD*(1-exp(-TR/T1))*exp(-TE/T2), ratio to skeletal muscle at the same field. T1w SE TR/TE 500/15 ms; T2w FSE TR/TE 4000/100 ms; PD TR/TE 2500/15 ms; STIR S = PD*|1-2exp(-TI/T1)+exp(-TR/T1)|*exp(-TE/T2), TR/TE 4000/60, TI = 0.693*T1(fat) (fat null; fat-suppressed fluid-sensitive proxy). Range = min/max over 1.5 T and 3 T, widened by x0.8 / x1.25 for relaxation-time spread (Bojorquez 2017). PD values are relative water/fat proton density estimates (convention). Relaxation basis: T1 direct (3 T); T2 convention.",
+   "refs": [
+    "WANSAPURA1999",
+    "BOJORQUEZ2017",
+    "BOTTOMLEY1984"
+   ]
+  },
+  {
+   "tissue": "brain white matter",
+   "T1w": [
+    1.13,
+    1.82
+   ],
+   "T2w": [
+    4.59,
+    8.49
+   ],
+   "STIR": [
+    1.75,
+    3.05
+   ],
+   "PD": [
+    0.97,
+    1.58
+   ],
+   "assumptions": "Spin-echo model S = PD*(1-exp(-TR/T1))*exp(-TE/T2), ratio to skeletal muscle at the same field. T1w SE TR/TE 500/15 ms; T2w FSE TR/TE 4000/100 ms; PD TR/TE 2500/15 ms; STIR S = PD*|1-2exp(-TI/T1)+exp(-TR/T1)|*exp(-TE/T2), TR/TE 4000/60, TI = 0.693*T1(fat) (fat null; fat-suppressed fluid-sensitive proxy). Range = min/max over 1.5 T and 3 T, widened by x0.8 / x1.25 for relaxation-time spread (Bojorquez 2017). PD values are relative water/fat proton density estimates (convention). Relaxation basis: T1 direct (3 T); T2 convention.",
+   "refs": [
+    "WANSAPURA1999",
+    "BOJORQUEZ2017",
+    "BOTTOMLEY1984"
+   ]
+  },
+  {
+   "tissue": "liver",
+   "T1w": [
+    1.01,
+    1.61
+   ],
+   "T2w": [
+    1.24,
+    2.03
+   ],
+   "STIR": [
+    0.8,
+    1.3
+   ],
+   "PD": [
+    0.86,
+    1.37
+   ],
+   "assumptions": "Spin-echo model S = PD*(1-exp(-TR/T1))*exp(-TE/T2), ratio to skeletal muscle at the same field. T1w SE TR/TE 500/15 ms; T2w FSE TR/TE 4000/100 ms; PD TR/TE 2500/15 ms; STIR S = PD*|1-2exp(-TI/T1)+exp(-TR/T1)|*exp(-TE/T2), TR/TE 4000/60, TI = 0.693*T1(fat) (fat null; fat-suppressed fluid-sensitive proxy). Range = min/max over 1.5 T and 3 T, widened by x0.8 / x1.25 for relaxation-time spread (Bojorquez 2017). PD values are relative water/fat proton density estimates (convention). Relaxation basis: direct (3 T); 1.5 T derived.",
+   "refs": [
+    "DEBAZELAIRE2004",
+    "BOTTOMLEY1984"
+   ]
+  },
+  {
+   "tissue": "spleen",
+   "T1w": [
+    0.89,
+    1.4
+   ],
+   "T2w": [
+    4.22,
+    7.53
+   ],
+   "STIR": [
+    2.45,
+    4.11
+   ],
+   "PD": [
+    0.99,
+    1.56
+   ],
+   "assumptions": "Spin-echo model S = PD*(1-exp(-TR/T1))*exp(-TE/T2), ratio to skeletal muscle at the same field. T1w SE TR/TE 500/15 ms; T2w FSE TR/TE 4000/100 ms; PD TR/TE 2500/15 ms; STIR S = PD*|1-2exp(-TI/T1)+exp(-TR/T1)|*exp(-TE/T2), TR/TE 4000/60, TI = 0.693*T1(fat) (fat null; fat-suppressed fluid-sensitive proxy). Range = min/max over 1.5 T and 3 T, widened by x0.8 / x1.25 for relaxation-time spread (Bojorquez 2017). PD values are relative water/fat proton density estimates (convention). Relaxation basis: direct (3 T); 1.5 T derived.",
+   "refs": [
+    "DEBAZELAIRE2004",
+    "BOTTOMLEY1984"
+   ]
+  },
+  {
+   "tissue": "kidney",
+   "T1w": [
+    0.92,
+    1.47
+   ],
+   "T2w": [
+    5.86,
+    10.75
+   ],
+   "STIR": [
+    3.0,
+    5.11
+   ],
+   "PD": [
+    1.04,
+    1.64
+   ],
+   "assumptions": "Spin-echo model S = PD*(1-exp(-TR/T1))*exp(-TE/T2), ratio to skeletal muscle at the same field. T1w SE TR/TE 500/15 ms; T2w FSE TR/TE 4000/100 ms; PD TR/TE 2500/15 ms; STIR S = PD*|1-2exp(-TI/T1)+exp(-TR/T1)|*exp(-TE/T2), TR/TE 4000/60, TI = 0.693*T1(fat) (fat null; fat-suppressed fluid-sensitive proxy). Range = min/max over 1.5 T and 3 T, widened by x0.8 / x1.25 for relaxation-time spread (Bojorquez 2017). PD values are relative water/fat proton density estimates (convention). Relaxation basis: direct (3 T, cortex/medulla mean); 1.5 T derived.",
+   "refs": [
+    "DEBAZELAIRE2004",
+    "BOTTOMLEY1984"
+   ]
+  },
+  {
+   "tissue": "cortical bone",
+   "T1w": [
+    0.0,
+    0.05
+   ],
+   "T2w": [
+    0.0,
+    0.05
+   ],
+   "STIR": [
+    0.0,
+    0.05
+   ],
+   "PD": [
+    0.0,
+    0.05
+   ],
+   "assumptions": "Spin-echo model S = PD*(1-exp(-TR/T1))*exp(-TE/T2), ratio to skeletal muscle at the same field. T1w SE TR/TE 500/15 ms; T2w FSE TR/TE 4000/100 ms; PD TR/TE 2500/15 ms; STIR S = PD*|1-2exp(-TI/T1)+exp(-TR/T1)|*exp(-TE/T2), TR/TE 4000/60, TI = 0.693*T1(fat) (fat null; fat-suppressed fluid-sensitive proxy). Range = min/max over 1.5 T and 3 T, widened by x0.8 / x1.25 for relaxation-time spread (Bojorquez 2017). PD values are relative water/fat proton density estimates (convention). Relaxation basis: direct (T1 ~223 ms, T2* ~0.39-0.5 ms). Signal void on conventional TE (T2* < 1 ms); UTE needed.",
+   "refs": [
+    "REICHERT2005",
+    "DU2010",
+    "BOTTOMLEY1984"
+   ]
+  }
+ ],
+ "mr_extra": [
+  {
+   "topic": "marrow_fat_fraction",
+   "value": "vertebral proton fat fraction 24 pct (11-20 y) to 54 pct (>= 61 y), 1.5 T; men 50-58 pct at mean 73 y; postmenopausal women L1-L3 67-69 pct",
+   "refs": [
+    "KUGEL2001",
+    "GRIFFITH2005",
+    "BAUM2012"
+   ]
+  },
+  {
+   "topic": "cortical_rim_thickness",
+   "value": "vertebral shell and endplate ~0.35 mm (< 0.5 mm); long-bone diaphysis 2-6 mm is convention (no verified citation retrieved); CT overestimates thin shells >= 2x",
+   "refs": [
+    "SILVA1994",
+    "PREVRHAL1999",
+    "TREECE2010"
+   ]
+  },
+  {
+   "topic": "wm_referenced_normalization",
+   "value": "normalise MR intensity to normal-appearing white matter (WhiteStripe)",
+   "refs": [
+    "SHINOHARA2014"
+   ]
+  }
+ ],
+ "references": [
+  {
+   "key": "HOUNSFIELD1973",
+   "authors": "Hounsfield GN",
+   "year": 1973,
+   "title": "Computerized transverse axial scanning (tomography). 1. Description of system",
+   "journal": "Br J Radiol",
+   "volume": "46(552)",
+   "pages": "1016-1022",
+   "doi": "10.1259/0007-1285-46-552-1016",
+   "pmid": "4757352",
+   "url": "https://pubmed.ncbi.nlm.nih.gov/4757352/",
+   "supports": "Original description of CT numbers; water and air as reference points of the scale (water = 0, air = -1000 on the HU scale as later standardised). The abstract is not available in PubMed; the scale definition is textbook convention."
+  },
+  {
+   "key": "KVIST1988",
+   "authors": "Kvist H, Chowdhury B, Grangard U, Tylen U, Sjostrom L",
+   "year": 1988,
+   "title": "Total and visceral adipose-tissue volumes derived from measurements with computed tomography in adult men and women: predictive equations",
+   "journal": "Am J Clin Nutr",
+   "volume": "48(6)",
+   "pages": "1351-1361",
+   "doi": "10.1093/ajcn/48.6.1351",
+   "pmid": "3202084",
+   "url": "https://pubmed.ncbi.nlm.nih.gov/3202084/",
+   "supports": "CT adipose tissue volume methodology (origin of the CT body-composition approach). The -190..-30 HU range is NOT stated in the PubMed abstract; the range is cited from AUBREY2014."
+  },
+  {
+   "key": "MITSIOPOULOS1998",
+   "authors": "Mitsiopoulos N, Baumgartner RN, Heymsfield SB, Lyons W, Gallagher D, Ross R",
+   "year": 1998,
+   "title": "Cadaver validation of skeletal muscle measurement by magnetic resonance imaging and computerized tomography",
+   "journal": "J Appl Physiol (1985)",
+   "volume": "85(1)",
+   "pages": "115-122",
+   "doi": "10.1152/jappl.1998.85.1.115",
+   "pmid": "9655763",
+   "url": "https://pubmed.ncbi.nlm.nih.gov/9655763/",
+   "supports": "Cadaver validation that CT-segmented adipose-tissue-free skeletal muscle area (r = 0.99, SEE 3.8 cm2) and interstitial/subcutaneous adipose tissue agree with cadaver values. The HU thresholds are not in the abstract (full text not retrievable); numeric ranges are taken from AUBREY2014."
+  },
+  {
+   "key": "AUBREY2014",
+   "authors": "Aubrey J, Esfandiari N, Baracos VE, Buteau FA, Frenette J, Putman CT, Mazurak VC",
+   "year": 2014,
+   "title": "Measurement of skeletal muscle radiation attenuation and basis of its biological variation",
+   "journal": "Acta Physiol (Oxf)",
+   "volume": "210(3)",
+   "pages": "489-497",
+   "doi": "10.1111/apha.12224",
+   "pmid": "24393306",
+   "url": "https://pubmed.ncbi.nlm.nih.gov/24393306/",
+   "supports": "Abstract: \"intermuscular adipose tissue [from -190 to -30 HU] and muscle (-29 HU to +150 HU)\"; notes inconsistent cut-offs between studies; reduced mean muscle attenuation reflects fat infiltration."
+  },
+  {
+   "key": "GEVENOIS1995",
+   "authors": "Gevenois PA, de Maertelaer V, De Vuyst P, Zanen J, Yernault JC",
+   "year": 1995,
+   "title": "Comparison of computed density and macroscopic morphometry in pulmonary emphysema",
+   "journal": "Am J Respir Crit Care Med",
+   "volume": "152(2)",
+   "pages": "653-657",
+   "doi": "10.1164/ajrccm.152.2.7633722",
+   "pmid": "7633722",
+   "url": "https://pubmed.ncbi.nlm.nih.gov/7633722/",
+   "supports": "Abstract: of eight thresholds -900..-970 HU, the only level with no significant difference between HRCT and macroscopic morphometry was -950 HU."
+  },
+  {
+   "key": "GEVENOIS1996",
+   "authors": "Gevenois PA, De Vuyst P, de Maertelaer V, Zanen J, Jacobovitz D, Cosio MG, Yernault JC",
+   "year": 1996,
+   "title": "Comparison of computed density and microscopic morphometry in pulmonary emphysema",
+   "journal": "Am J Respir Crit Care Med",
+   "volume": "154(1)",
+   "pages": "187-192",
+   "doi": "10.1164/ajrccm.154.1.8680679",
+   "pmid": "8680679",
+   "url": "https://pubmed.ncbi.nlm.nih.gov/8680679/",
+   "supports": "Abstract: thresholds -900..-970 HU tested; strongest correlation with microscopic emphysema at -950 HU; area below -950 HU is a valid emphysema index. The -910 HU value is NOT stated in the abstract (convention only)."
+  },
+  {
+   "key": "AGATSTON1990",
+   "authors": "Agatston AS, Janowitz WR, Hildner FJ, Zusmer NR, Viamonte M, Detrano R",
+   "year": 1990,
+   "title": "Quantification of coronary artery calcium using ultrafast computed tomography",
+   "journal": "J Am Coll Cardiol",
+   "volume": "15(4)",
+   "pages": "827-832",
+   "doi": "10.1016/0735-1097(90)90282-t",
+   "pmid": "2407762",
+   "url": "https://pubmed.ncbi.nlm.nih.gov/2407762/",
+   "supports": "Origin of the calcium score based on area and peak HU of calcific lesions. The 130 HU lesion threshold is the standard Agatston method convention; it is not spelled out in the abstract."
+  },
+  {
+   "key": "PICKHARDT2013",
+   "authors": "Pickhardt PJ, Pooler BD, Lauder T, del Rio AM, Bruce RJ, Binkley N",
+   "year": 2013,
+   "title": "Opportunistic screening for osteoporosis using abdominal computed tomography scans obtained for other indications",
+   "journal": "Ann Intern Med",
+   "volume": "158(8)",
+   "pages": "588-595",
+   "doi": "10.7326/0003-4819-158-8-201304160-00003",
+   "pmid": "23588747",
+   "url": "https://pubmed.ncbi.nlm.nih.gov/23588747/",
+   "supports": "Abstract: L1 trabecular attenuation <= 160 HU 90% sensitive and 110 HU > 90% specific for osteoporosis; PPV >= 68% below 100 HU; NPV 99% above 200 HU; IV contrast did not affect performance."
+  },
+  {
+   "key": "SCHREIBER2011",
+   "authors": "Schreiber JJ, Anderson PA, Rosas HG, Buchholz AL, Au AG",
+   "year": 2011,
+   "title": "Hounsfield units for assessing bone mineral density and strength: a tool for osteoporosis management",
+   "journal": "J Bone Joint Surg Am",
+   "volume": "93(11)",
+   "pages": "1057-1063",
+   "doi": "10.2106/JBJS.J.00160",
+   "pmid": "21655899",
+   "url": "https://pubmed.ncbi.nlm.nih.gov/21655899/",
+   "supports": "Abstract: lumbar vertebral HU correlate significantly with DXA BMD, T-score, age and compressive strength (p < 0.001). Numeric HU values are not in the abstract."
+  },
+  {
+   "key": "BAE2010",
+   "authors": "Bae KT",
+   "year": 2010,
+   "title": "Intravenous contrast medium administration and scan timing at CT: considerations and approaches",
+   "journal": "Radiology",
+   "volume": "256(1)",
+   "pages": "32-61",
+   "doi": "10.1148/radiol.10090908",
+   "pmid": "20574084",
+   "url": "https://pubmed.ncbi.nlm.nih.gov/20574084/",
+   "supports": "Review of IV contrast enhancement kinetics and scan timing for CTA/parenchymal phases. The 150-500+ HU arterial range is an interpretive convention based on this literature, not a single quoted number."
+  },
+  {
+   "key": "KODAMA2007",
+   "authors": "Kodama Y, Ng CS, Wu TT, Ayers GD, Curley SA, Abdalla EK, Vauthey JN, Charnsangavej C",
+   "year": 2007,
+   "title": "Comparison of CT methods for determining the fat content of the liver",
+   "journal": "AJR Am J Roentgenol",
+   "volume": "188(5)",
+   "pages": "1307-1312",
+   "doi": "10.2214/AJR.06.0992",
+   "pmid": "17449775",
+   "url": "https://pubmed.ncbi.nlm.nih.gov/17449775/",
+   "supports": "Abstract: unenhanced liver-only attenuation best predicts pathologic fat content (R2 0.646-0.649) versus liver-spleen difference/ratio (R2 0.523, 0.565); unenhanced CT much better than portal-phase CT."
+  },
+  {
+   "key": "BOYCE2010",
+   "authors": "Boyce CJ, Pickhardt PJ, Kim DH, Taylor AJ, Winter TC, Bruce RJ, Lindstrom MJ, Hinshaw JL",
+   "year": 2010,
+   "title": "Hepatic steatosis (fatty liver disease) in asymptomatic adults identified by unenhanced low-dose CT",
+   "journal": "AJR Am J Roentgenol",
+   "volume": "194(3)",
+   "pages": "623-628",
+   "doi": "10.2214/AJR.09.2590",
+   "pmid": "20173137",
+   "url": "https://pubmed.ncbi.nlm.nih.gov/20173137/",
+   "supports": "Abstract: mean unenhanced liver attenuation 58.8 +/- 10.8 HU in 3357 adults; liver <= 40 HU = moderate-severe steatosis; liver/spleen ratio <= 1.1 flags milder steatosis. (Note: Boyce 2010 is AJR 194:623, not Abdom Imaging.)"
+  },
+  {
+   "key": "NEW1976",
+   "authors": "New PF, Aronow S",
+   "year": 1976,
+   "title": "Attenuation measurements of whole blood and blood fractions in computed tomography",
+   "journal": "Radiology",
+   "volume": "121(3 Pt 1)",
+   "pages": "635-640",
+   "doi": "10.1148/121.3.635",
+   "pmid": "981659",
+   "url": "https://pubmed.ncbi.nlm.nih.gov/981659/",
+   "supports": "Studies attenuation of whole blood and fractions (MeSH: hematocrit, hemoglobin); numeric Hct dependence not in the abstract. Used only to support that unclotted blood attenuation depends on hematocrit/hemoglobin."
+  },
+  {
+   "key": "DELAVEGAMUNS2019",
+   "authors": "de la Vega Muns G, Quencer R, Ezuddin NS, Saigal G",
+   "year": 2019,
+   "title": "Utility of Hounsfield unit and hematocrit values in the diagnosis of acute venous sinus thrombosis in unenhanced brain CTs in the pediatric population",
+   "journal": "Pediatr Radiol",
+   "volume": "49(2)",
+   "pages": "234-239",
+   "doi": "10.1007/s00247-018-4273-y",
+   "pmid": "30327829",
+   "url": "https://pubmed.ncbi.nlm.nih.gov/30327829/",
+   "supports": "Abstract (children, n=46): control venous sinus blood 48.9 +/- 3.13 HU; non-thrombosed 47.2 +/- 4.5 HU; acute thrombosed sinus 66.2 +/- 5.3 HU; cut-off 58 HU. Direct for sinus blood and acute clot."
+  },
+  {
+   "key": "LAMBA2014",
+   "authors": "Lamba R, McGahan JP, Corwin MT, Li CS, Tran T, Seibert JA, Boone JM",
+   "year": 2014,
+   "title": "CT Hounsfield numbers of soft tissues on unenhanced abdominal CT scans: variability between two different manufacturers' MDCT scanners",
+   "journal": "AJR Am J Roentgenol",
+   "volume": "203(5)",
+   "pages": "1013-1020",
+   "doi": "10.2214/AJR.12.10037",
+   "pmid": "25341139",
+   "url": "https://pubmed.ncbi.nlm.nih.gov/25341139/",
+   "supports": "Table 2 (read from PMC5015439): liver 47.5-50.4 HU, spleen 37.7-44.3, renal cortex 24.5-29.5, psoas muscle 44.0-49.4, subcutaneous fat -102.9 to -113.4 (two scanners); scanner-to-scanner differences are significant."
+  },
+  {
+   "key": "KAMALIAN2016",
+   "authors": "Kamalian S, Lev MH, Gupta R",
+   "year": 2016,
+   "title": "Computed tomography imaging and angiography - principles",
+   "journal": "Handb Clin Neurol",
+   "volume": "135",
+   "pages": "3-20",
+   "doi": "10.1016/B978-0-444-53485-9.00001-5",
+   "pmid": "27432657",
+   "url": "https://pubmed.ncbi.nlm.nih.gov/27432657/",
+   "supports": "Neuroradiology review of CT principles (density discrimination of infarct, hemorrhage, brain tissue). Used as the neuroradiology convention source for GM/WM/hemorrhage HU; the abstract does not quote numbers (numeric ranges are textbook convention)."
+  },
+  {
+   "key": "WANG2018GWR",
+   "authors": "Wang GN, Chen XF, Lv JR, Sun NN, Xu XQ, Zhang JS",
+   "year": 2018,
+   "title": "The prognostic value of gray-white matter ratio on brain computed tomography in adult comatose cardiac arrest survivors",
+   "journal": "J Chin Med Assoc",
+   "volume": "81(7)",
+   "pages": "599-604",
+   "doi": "10.1016/j.jcma.2018.03.003",
+   "pmid": "29703517",
+   "url": "https://pubmed.ncbi.nlm.nih.gov/29703517/",
+   "supports": "Abstract: gray/white matter attenuation ratio (GWR) thresholds ~1.18 (basal ganglia) in measured HU; supports that normal GM is only roughly 10-20 pct higher in HU than WM."
+  },
+  {
+   "key": "LEV1999",
+   "authors": "Lev MH, Farkas J, Gemmete JJ, Hossain ST, Hunter GJ, Koroshetz WJ, Gonzalez RG",
+   "year": 1999,
+   "title": "Acute stroke: improved nonenhanced CT detection -- benefits of soft-copy interpretation by using variable window width and center level settings",
+   "journal": "Radiology",
+   "volume": "213(1)",
+   "pages": "150-155",
+   "doi": "10.1148/radiology.213.1.r99oc10150",
+   "pmid": "10540655",
+   "url": "https://pubmed.ncbi.nlm.nih.gov/10540655/",
+   "supports": "Abstract: standard head window center 20 / width 80 HU; stroke window initially centered at 32 HU with width 8 HU, raising sensitivity 57 to 71 pct without loss of specificity."
+  },
+  {
+   "key": "CASEY2015",
+   "authors": "Casey MB, Pearson GR, Perkins JD, Tremaine WH",
+   "year": 2015,
+   "title": "Gross, computed tomographic and histological findings in mandibular cheek teeth extracted from horses with clinical signs of pulpitis due to apical infection",
+   "journal": "Equine Vet J",
+   "volume": "47(5)",
+   "pages": "557-567",
+   "doi": "10.1111/evj.12315",
+   "pmid": "24975383",
+   "url": "https://pubmed.ncbi.nlm.nih.gov/24975383/",
+   "supports": "Abstract (equine teeth, caveat species): cement, dentine and bone 550-2000 HU; pulp -400 to 500 HU; enamel > 2500 HU. Only quantitative published enamel vs bone HU found; human enamel value remains convention."
+  },
+  {
+   "key": "SCHNEIDER1996",
+   "authors": "Schneider U, Pedroni E, Lomax A",
+   "year": 1996,
+   "title": "The calibration of CT Hounsfield units for radiotherapy treatment planning",
+   "journal": "Phys Med Biol",
+   "volume": "41(1)",
+   "pages": "111-124",
+   "doi": "10.1088/0031-9155/41/1/009",
+   "pmid": "8685250",
+   "url": "https://pubmed.ncbi.nlm.nih.gov/8685250/",
+   "supports": "CT-number to tissue (density) calibration for radiotherapy including bone; used as convention source for the monotonic HU-density relation of bone. Numeric bone HU not verified from abstract."
+  },
+  {
+   "key": "SCHNEIDER2000",
+   "authors": "Schneider W, Bortfeld T, Schlegel W",
+   "year": 2000,
+   "title": "Correlation between CT numbers and tissue parameters needed for Monte Carlo simulations of clinical dose distributions",
+   "journal": "Phys Med Biol",
+   "volume": "45(2)",
+   "pages": "459-478",
+   "doi": "10.1088/0031-9155/45/2/314",
+   "pmid": "10701515",
+   "url": "https://pubmed.ncbi.nlm.nih.gov/10701515/",
+   "supports": "Stoichiometric CT number to tissue parameter calibration for human tissues incl. cortical bone; convention source for cortical bone HU. Numeric values not verified from abstract."
+  },
+  {
+   "key": "COOLENS2003",
+   "authors": "Coolens C, Childs PJ",
+   "year": 2003,
+   "title": "Calibration of CT Hounsfield units for radiotherapy treatment planning of patients with metallic hip prostheses: the use of the extended CT-scale",
+   "journal": "Phys Med Biol",
+   "volume": "48(11)",
+   "pages": "1591-1603",
+   "doi": "10.1088/0031-9155/48/11/308",
+   "pmid": "12817940",
+   "url": "https://pubmed.ncbi.nlm.nih.gov/12817940/",
+   "supports": "Abstract: the extended CT range can distinguish implant materials; physical dimensions to +/-2 mm by choosing per-material windowing; CT number depends on cross-section and other dense objects. The 3071 12-bit saturation figure is standard CT-scale convention, not quoted in the abstract."
+  },
+  {
+   "key": "KATSURA2018",
+   "authors": "Katsura M, Sato J, Akahane M, Kunimatsu A, Abe O",
+   "year": 2018,
+   "title": "Current and novel techniques for metal artifact reduction at CT: practical guide for radiologists",
+   "journal": "Radiographics",
+   "volume": "38(2)",
+   "pages": "450-461",
+   "doi": "10.1148/rg.2018170102",
+   "pmid": "29528826",
+   "url": "https://pubmed.ncbi.nlm.nih.gov/29528826/",
+   "supports": "Abstract: metal causes dark and bright streaks (photon starvation, beam hardening); MAR algorithms and high-keV virtual monochromatic dual-energy images reduce them."
+  },
+  {
+   "key": "PREVRHAL1999",
+   "authors": "Prevrhal S, Engelke K, Kalender WA",
+   "year": 1999,
+   "title": "Accuracy limits for the determination of cortical width and density: the influence of object size and CT imaging parameters",
+   "journal": "Phys Med Biol",
+   "volume": "44(3)",
+   "pages": "751-764",
+   "doi": "10.1088/0031-9155/44/3/017",
+   "pmid": "10211808",
+   "url": "https://pubmed.ncbi.nlm.nih.gov/10211808/",
+   "supports": "Abstract: cortical thickness error < 10 pct only if true thickness > 0.9 mm (standard kernel) / 0.7 mm (high-res kernel), ~ FWHM of the PSF; density accurate only above 2-3x FWHM (2.5 / 2 mm); vertebral shell CT assessment to be treated with caution."
+  },
+  {
+   "key": "HANGARTNER2007",
+   "authors": "Hangartner TN",
+   "year": 2007,
+   "title": "Thresholding technique for accurate analysis of density and geometry in QCT, pQCT and microCT images",
+   "journal": "J Musculoskelet Neuronal Interact",
+   "volume": "7(1)",
+   "pages": "9-16",
+   "doi": "",
+   "pmid": "17396001",
+   "url": "https://pubmed.ncbi.nlm.nih.gov/17396001/",
+   "supports": "Abstract: threshold for accurate geometric (edge) segmentation = 49 pct of the density difference between adjacent tissues (i.e. half-maximum); density threshold 95 pct of bone maximum. (The J Clin Densitom 2007 citation in the request could not be verified; this is the correct Hangartner 2007 paper.) No DOI in PubMed."
+  },
+  {
+   "key": "TREECE2010",
+   "authors": "Treece GM, Gee AH, Mayhew PM, Poole KE",
+   "year": 2010,
+   "title": "High resolution cortical bone thickness measurement from clinical CT data",
+   "journal": "Med Image Anal",
+   "volume": "14(3)",
+   "pages": "276-290",
+   "doi": "10.1016/j.media.2010.01.003",
+   "pmid": "20163980",
+   "url": "https://pubmed.ncbi.nlm.nih.gov/20163980/",
+   "supports": "Abstract: model-based estimate unbiased to 0.3 mm; errors -0.01 +/- 0.58 mm (0.3-4 mm) vs simple threshold 0.25 +/- 0.69 mm and a 50 pct relative threshold variant 0.90 +/- 0.92 mm; thresholding fails in the sub-millimetre range."
+  },
+  {
+   "key": "BELDEN2003",
+   "authors": "Belden CJ, Weg N, Minor LB, Zinreich SJ",
+   "year": 2003,
+   "title": "CT evaluation of bone dehiscence of the superior semicircular canal as a cause of sound- and/or pressure-induced vertigo",
+   "journal": "Radiology",
+   "volume": "226(2)",
+   "pages": "337-343",
+   "doi": "10.1148/radiol.2262010897",
+   "pmid": "12563123",
+   "url": "https://pubmed.ncbi.nlm.nih.gov/12563123/",
+   "supports": "Abstract: apparent dehiscence on 1.0 mm collimation in 18/100 control ears, but bone intact on 0.5 mm collimated CT in all 114 control ears; PPV rises 50 to 93 pct with 0.5 mm collimation: partial-volume loss of thin bone."
+  },
+  {
+   "key": "SILVA1994",
+   "authors": "Silva MJ, Wang C, Keaveny TM, Hayes WC",
+   "year": 1994,
+   "title": "Direct and computed tomography thickness measurements of the human, lumbar vertebral shell and endplate",
+   "journal": "Bone",
+   "volume": "15(4)",
+   "pages": "409-414",
+   "doi": "10.1016/8756-3282(94)90817-6",
+   "pmid": "7917579",
+   "url": "https://pubmed.ncbi.nlm.nih.gov/7917579/",
+   "supports": "Abstract: vertebral shell and endplate (age > 45) average thickness approximately 0.35 mm, < 0.5 mm, porous; clinical CT overestimates thickness by a factor of at least two."
+  },
+  {
+   "key": "GOLD2004",
+   "authors": "Gold GE, Han E, Stainsby J, Wright G, Brittain J, Beaulieu C",
+   "year": 2004,
+   "title": "Musculoskeletal MRI at 3.0 T: relaxation times and image contrast",
+   "journal": "AJR Am J Roentgenol",
+   "volume": "183(2)",
+   "pages": "343-351",
+   "doi": "10.2214/ajr.183.2.1830343",
+   "pmid": "15269023",
+   "url": "https://pubmed.ncbi.nlm.nih.gov/15269023/",
+   "supports": "Abstract: T1 of cartilage, muscle, synovial fluid, marrow and subcutaneous fat higher at 3.0 T than 1.5 T, T2 lower. Numeric table not retrievable; direction of change only."
+  },
+  {
+   "key": "DEBAZELAIRE2004",
+   "authors": "de Bazelaire CMJ, Duhamel GD, Rofsky NM, Alsop DC",
+   "year": 2004,
+   "title": "MR imaging relaxation times of abdominal and pelvic tissues measured in vivo at 3.0 T: preliminary results",
+   "journal": "Radiology",
+   "volume": "230(3)",
+   "pages": "652-659",
+   "doi": "10.1148/radiol.2303021331",
+   "pmid": "14990831",
+   "url": "https://pubmed.ncbi.nlm.nih.gov/14990831/",
+   "supports": "Abstract, 3.0 T mean T1/T2 (ms): liver 809/34, spleen 1328/61, kidney cortex 1142/76, medulla 1545/81, paravertebral muscle 898/29, L4 marrow 586/49, subcutaneous fat 382/68. Average T1 21 pct longer and T2 8 pct shorter than 1.5 T (liver, spleen, kidney, fat)."
+  },
+  {
+   "key": "JORDAN2013",
+   "authors": "Jordan CD, Saranathan M, Bangerter NK, Hargreaves BA, Gold GE",
+   "year": 2013,
+   "title": "Musculoskeletal MRI at 3.0 T and 7.0 T: a comparison of relaxation times and image contrast",
+   "journal": "Eur J Radiol",
+   "volume": "82(5)",
+   "pages": "734-739",
+   "doi": "10.1016/j.ejrad.2011.09.021",
+   "pmid": "22172536",
+   "url": "https://pubmed.ncbi.nlm.nih.gov/22172536/",
+   "supports": "Table 3 and 4 (read from PMC3310288), 3.0 T T1/T2 ms: gastrocnemius muscle 1255.9/29.3, subcutaneous fat 403.8/48.3, femoral marrow 381.2/51.5, cartilage 1015.6/39.1, synovial fluid 2564.7/652.9."
+  },
+  {
+   "key": "STANISZ2005",
+   "authors": "Stanisz GJ, Odrobina EE, Pun J, Escaravage M, Graham SJ, Bronskill MJ, Henkelman RM",
+   "year": 2005,
+   "title": "T1, T2 relaxation and magnetization transfer in tissue at 3T",
+   "journal": "Magn Reson Med",
+   "volume": "54(3)",
+   "pages": "507-512",
+   "doi": "10.1002/mrm.20605",
+   "pmid": "16086319",
+   "url": "https://pubmed.ncbi.nlm.nih.gov/16086319/",
+   "supports": "Abstract: in vitro (animal) tissues; T1 increases significantly with field strength vs 1.5 T while T2 is similar. Numbers not used."
+  },
+  {
+   "key": "WANSAPURA1999",
+   "authors": "Wansapura JP, Holland SK, Dunn RS, Ball WS",
+   "year": 1999,
+   "title": "NMR relaxation times in the human brain at 3.0 tesla",
+   "journal": "J Magn Reson Imaging",
+   "volume": "9(4)",
+   "pages": "531-538",
+   "doi": "10.1002/(sici)1522-2586(199904)9:4<531::aid-jmri4>3.0.co;2-l",
+   "pmid": "10232510",
+   "url": "https://pubmed.ncbi.nlm.nih.gov/10232510/",
+   "supports": "Abstract: mean T1 at 3.0 T gray matter 1331 ms, white matter 832 ms. (The abstract T2 values are internally ambiguous and are not used.)"
+  },
+  {
+   "key": "BOJORQUEZ2017",
+   "authors": "Bojorquez JZ, Bricq S, Acquitter C, Brunotte F, Walker PM, Lalande A",
+   "year": 2017,
+   "title": "What are normal relaxation times of tissues at 3 T?",
+   "journal": "Magn Reson Imaging",
+   "volume": "35",
+   "pages": "69-80",
+   "doi": "10.1016/j.mri.2016.08.021",
+   "pmid": "27594531",
+   "url": "https://pubmed.ncbi.nlm.nih.gov/27594531/",
+   "supports": "Review: reported 3 T values vary widely (white matter T1 699-1735 ms; fat T2 41-371 ms), hence a +/- 25-30 pct uncertainty band on derived ratios."
+  },
+  {
+   "key": "BOTTOMLEY1984",
+   "authors": "Bottomley PA, Foster TH, Argersinger RE, Pfeifer LM",
+   "year": 1984,
+   "title": "A review of normal tissue hydrogen NMR relaxation times and relaxation mechanisms from 1-100 MHz",
+   "journal": "Med Phys",
+   "volume": "11(4)",
+   "pages": "425-448",
+   "doi": "10.1118/1.595535",
+   "pmid": "6482839",
+   "url": "https://pubmed.ncbi.nlm.nih.gov/6482839/",
+   "supports": "Compilation: T1 depends on tissue and frequency (T1 = A V^B), T2 mainly on tissue and nearly frequency independent. Basis for scaling T2 as field independent and for tissue-type ordering."
+  },
+  {
+   "key": "SHINOHARA2014",
+   "authors": "Shinohara RT, Sweeney EM, Goldsmith J, Shiee N, Mateen FJ, Calabresi PA, Jarso S, Pham DL, Reich DS, Crainiceanu CM",
+   "year": 2014,
+   "title": "Statistical normalization techniques for magnetic resonance imaging",
+   "journal": "Neuroimage Clin",
+   "volume": "6",
+   "pages": "9-19",
+   "doi": "10.1016/j.nicl.2014.08.008",
+   "pmid": "25379412",
+   "url": "https://pubmed.ncbi.nlm.nih.gov/25379412/",
+   "supports": "Proposes WhiteStripe: biologically motivated normalization to normal-appearing white matter intensity; supports white-matter-referenced normalization of MR intensities."
+  },
+  {
+   "key": "REICHERT2005",
+   "authors": "Reichert ILH, Robson MD, Gatehouse PD, He T, Chappell KE, Holmes J, Girgis S, Bydder GM",
+   "year": 2005,
+   "title": "Magnetic resonance imaging of cortical bone with ultrashort TE pulse sequences",
+   "journal": "Magn Reson Imaging",
+   "volume": "23(5)",
+   "pages": "611-618",
+   "doi": "10.1016/j.mri.2005.02.017",
+   "pmid": "16051035",
+   "url": "https://pubmed.ncbi.nlm.nih.gov/16051035/",
+   "supports": "Abstract: cortical bone gives no signal at routine TE; UTE (TE 0.07-0.08 ms) shows signal; adult T1 140-260 ms, T2* 0.42-0.50 ms."
+  },
+  {
+   "key": "DU2010",
+   "authors": "Du J, Carl M, Bydder M, Takahashi A, Chung CB, Bydder GM",
+   "year": 2010,
+   "title": "Qualitative and quantitative ultrashort echo time (UTE) imaging of cortical bone",
+   "journal": "J Magn Reson",
+   "volume": "207(2)",
+   "pages": "304-311",
+   "doi": "10.1016/j.jmr.2010.09.013",
+   "pmid": "20980179",
+   "url": "https://pubmed.ncbi.nlm.nih.gov/20980179/",
+   "supports": "Abstract: tibial cortical bone at 3 T mean T1 223 ms, T2* 390 us; bone water 21.7-23.3 pct."
+  },
+  {
+   "key": "ROBSON2003",
+   "authors": "Robson MD, Gatehouse PD, Bydder M, Bydder GM",
+   "year": 2003,
+   "title": "Magnetic resonance: an introduction to ultrashort TE (UTE) imaging",
+   "journal": "J Comput Assist Tomogr",
+   "volume": "27(6)",
+   "pages": "825-846",
+   "doi": "10.1097/00004728-200311000-00001",
+   "pmid": "14600447",
+   "url": "https://pubmed.ncbi.nlm.nih.gov/14600447/",
+   "supports": "Review: tissues with short-T2 components (cortical bone, tendons, ligaments, menisci, periosteum) give no signal on conventional sequences but high signal with UTE."
+  },
+  {
+   "key": "KUGEL2001",
+   "authors": "Kugel H, Jung C, Schulte O, Heindel W",
+   "year": 2001,
+   "title": "Age- and sex-specific differences in the 1H-spectrum of vertebral bone marrow",
+   "journal": "J Magn Reson Imaging",
+   "volume": "13(2)",
+   "pages": "263-268",
+   "doi": "10.1002/1522-2586(200102)13:2<263::aid-jmri1038>3.0.co;2-m",
+   "pmid": "11169833",
+   "url": "https://pubmed.ncbi.nlm.nih.gov/11169833/",
+   "supports": "Abstract: vertebral marrow proton fat fraction 24 pct (age 11-20) rising to 54 pct (>= 61 y); lower in women than men (largest 12 pct at 31-50 y). 1.5 T PRESS."
+  },
+  {
+   "key": "GRIFFITH2005",
+   "authors": "Griffith JF, Yeung DKW, Antonio GE, Lee FKH, Hong AWL, Wong SYS, Lau EMC, Leung PC",
+   "year": 2005,
+   "title": "Vertebral bone mineral density, marrow perfusion, and fat content in healthy men and men with osteoporosis: dynamic contrast-enhanced MR imaging and MR spectroscopy",
+   "journal": "Radiology",
+   "volume": "236(3)",
+   "pages": "945-951",
+   "doi": "10.1148/radiol.2363041425",
+   "pmid": "16055699",
+   "url": "https://pubmed.ncbi.nlm.nih.gov/16055699/",
+   "supports": "Abstract: vertebral marrow fat content 50.5 pct (normal BMD), 55.7 pct (osteopenia), 58.2 pct (osteoporosis) in men mean age 73."
+  },
+  {
+   "key": "BAUM2012",
+   "authors": "Baum T, Yap SP, Karampinos DC, Nardo L, Kuo D, Burghardt AJ, Masharani UB, Schwartz AV, Li X, Link TM",
+   "year": 2012,
+   "title": "Does vertebral bone marrow fat content correlate with abdominal adipose tissue, lumbar spine bone mineral density, and blood biomarkers in women with type 2 diabetes mellitus?",
+   "journal": "J Magn Reson Imaging",
+   "volume": "35(1)",
+   "pages": "117-124",
+   "doi": "10.1002/jmri.22757",
+   "pmid": "22190287",
+   "url": "https://pubmed.ncbi.nlm.nih.gov/22190287/",
+   "supports": "Abstract: L1-L3 marrow fat content 67.5 +/- 6.1 pct (controls) and 69.3 +/- 7.5 pct (T2DM), postmenopausal women; inversely correlated with vBMD."
+  },
+  {
+   "key": "RADIOPAEDIA_WINDOWING",
+   "authors": "Radiopaedia contributors",
+   "year": 2024,
+   "title": "Windowing (CT) (Radiopaedia reference article)",
+   "journal": "Radiopaedia.org",
+   "volume": "",
+   "pages": "",
+   "doi": "",
+   "pmid": "",
+   "url": "https://radiopaedia.org/articles/windowing-ct",
+   "supports": "Lists brain W80/L40, stroke W8/L32, subdural W130/L50, temporal bone W2800/L600 (alt W4000/L700), lung W1500/L-600, bone W1800/L400, mediastinum W350/L50, liver W150/L30. Read via search-result summary only (the page itself returned HTTP 402); no PMID/DOI."
+  },
+  {
+   "key": "WEBB2020",
+   "authors": "Webb WR, Brant WE, Major NM",
+   "year": 2020,
+   "title": "Fundamentals of Body CT (textbook, W. R. Webb, W. E. Brant, N. M. Major), 5th ed.",
+   "journal": "Elsevier",
+   "volume": "",
+   "pages": "",
+   "doi": "",
+   "pmid": "",
+   "url": "",
+   "supports": "Standard textbook for abdomen (about W400/L40), mediastinum and lung windows. Cited as convention; page-level numbers were not verified here."
+  }
+ ]
+}
