@@ -73,6 +73,11 @@ ctest --test-dir build -R viewer_cli_gui        # command line and GUI suites (r
 The suites use a private Xvfb display on Linux and the logged-in desktop on macOS and Windows: do not use
 the computer while they run there. [mac_testing.md](mac_testing.md) has the macOS details.
 
+To use a real Linux desktop and its GPU instead, set `TEST_DISPLAY_EXISTING=1 TEST_DISPLAY=:1`. The test window
+then stays away from the screen corners (`GUI_ORIGIN="X Y"` sets its position). A desktop can keep some keys for
+itself: if only the Ctrl+keypad check fails there, no program receives this key. NumLock may be switched off
+at the end.
+
 ## Continuous integration and releases
 
 `.github/workflows/build.yml` runs on every push: text policy, builds on all platforms, unit and data tests, and
