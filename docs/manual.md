@@ -1,6 +1,6 @@
-# dicomviewer user manual
+# DICOMvisualizer user manual
 
-dicomviewer turns MRI and CT DICOM studies into labelled 3-D models. It has two programs that share one
+DICOMvisualizer turns MRI and CT DICOM studies into labelled 3-D models. It has two programs that share one
 processing library:
 
 - `dicomview`, the interactive OpenGL viewer: open a study, pick series, build a project, slice it with a
@@ -18,7 +18,7 @@ MRI and knee MRI (label overlay blended on the gray image).*
 Contents
 
 1. [Overview](#1-overview)
-2. [Building on Linux and macOS](#2-building-on-linux-and-macos)
+2. [Installing and building](#2-installing-and-building)
 3. [Quick start](#3-quick-start)
 4. [Supported data](#4-supported-data)
 5. [Opening studies](#5-opening-studies)
@@ -70,12 +70,26 @@ The viewer then shows the meshes, a slicing plane with gray, label or blended cr
 volume rendering, and the tools of the following sections. Every action is also a named command
 (section 18), so anything shown here can be scripted and tested.
 
-## 2. Building on Linux and macOS
+## 2. Installing and building
 
-Requirements: a C++17 compiler (GCC 11+, Clang 14+, Apple Clang), CMake 3.18+, zlib; for the viewer GLFW
+Packages for Linux (AppImage), Windows 11 and macOS (Intel and Apple silicon) are on the
+[releases page](https://github.com/chememjc/DICOMvisualizer/releases). [running.md](running.md) describes how to
+start them, including how to allow the unsigned programs on macOS and Windows. The examples in this manual
+call `dicomview` and `dicomproc`:
+
+| System | `dicomview` | `dicomproc` |
+|---|---|---|
+| Linux AppImage | `./DICOMvisualizer-*.AppImage` | `./DICOMvisualizer-*.AppImage dicomproc` |
+| macOS | `DICOMvisualizer.app/Contents/MacOS/dicomview` | `DICOMvisualizer.app/Contents/MacOS/dicomproc` |
+| Windows | `.\dicomview.exe` | `.\dicomproc.exe` |
+
+The rest of this section is about building from source; [building.md](building.md) has the details for all
+systems, Windows included.
+
+Requirements: a C++17 compiler (GCC 11+, Clang 14+, Apple Clang), CMake 3.20+, zlib; for the viewer GLFW
 3.3+, GLEW and OpenGL 3.3 (macOS: 3.3 core with GLSL 150). libpng is used when present. Optional: OpenMP
 (parallel CPU loops), GDCM (decoders for JPEG 2000, JPEG baseline/extended, RLE and other syntaxes
-besides the built-in lossless JPEG), CUDA (Linux only).
+besides the built-in lossless JPEG), CUDA (Linux and Windows).
 
 ### Linux
 
@@ -89,14 +103,14 @@ cmake --build build -j16
 The configure step prints what it found:
 
 ```
--- dicomviewer: CUDA = ON
--- dicomviewer: OpenMP = ON, GDCM = ON
+-- DICOMvisualizer 0.7.1: CUDA = ON 75;86;89;120
+-- DICOMvisualizer: OpenMP = ON, GDCM = ON
 ```
 
-CMake options: `DV_WITH_CUDA` (default ON, off when no toolkit is found; `CMAKE_CUDA_ARCHITECTURES`
-defaults to 89), `DV_WITH_OPENMP` (ON), `DV_WITH_GDCM` (ON), `DV_BUILD_VIEWER` (ON; OFF builds only the
+CMake options: `DV_WITH_CUDA` (default ON, off when no toolkit is found; `DV_CUDA_ARCHS`
+selects the GPU generations, by default all that the toolkit supports), `DV_WITH_OPENMP` (ON), `DV_WITH_GDCM` (ON), `DV_BUILD_VIEWER` (ON; OFF builds only the
 library and `dicomproc`, no OpenGL needed), `DV_BUILD_TESTS` (ON), `DV_TEST_DICOM_DIR` (study used by the
-tests, default `local/data/mri_lumbar`). On x86-64 Linux the code is compiled for `x86-64-v3` (AVX2).
+tests, default `local/data/mri_lumbar`). On x86-64 Linux and Windows the code is compiled for `x86-64-v3` (AVX2).
 
 On laptops with an NVIDIA GPU and PRIME render offload, `dicomview` re-executes itself with the offload
 variables so that the discrete GPU renders; `tools/dicomview-nvidia.sh` forces this, `--igpu` (or
@@ -563,7 +577,7 @@ Build options (`dicomproc build`): `--mr-bone-classes on|off`, `--mr-bone-field 
 
 A single global threshold makes thin bone (temporal bone, orbital walls, the cortex of osteoporotic
 vertebrae) disappear and thick bone look swollen, because partial volume lowers the peak HU of thin
-structures. dicomviewer computes a **local half-maximum field** instead ([ct_method.md](ct_method.md)):
+structures. DICOMvisualizer computes a **local half-maximum field** instead ([ct_method.md](ct_method.md)):
 for every voxel the local bone peak and the local background are estimated, the threshold is half way
 between them (clipped to 200..900 HU, raised above the noise of noisy scans), and the `BONE` channel
 stores HU minus that threshold. The bone classes require `BONE >= 0`, and their meshes are extracted on
@@ -760,7 +774,7 @@ orientation labels.*
 
 `P` (Tools > Preferences) opens the preferences: tissue colours (with a **Contrasting palette** button
 that assigns maximally distinct colours), key bindings and settings. **Save** writes
-`~/.config/dicomview/prefs.json` (`--prefs FILE` or `DICOMVIEW_PREFS` choose another file, `--no-prefs`
+`~/.config/dicomview/prefs.json`, on Windows `%APPDATA%\dicomview\prefs.json` (`--prefs FILE` or `DICOMVIEW_PREFS` choose another file, `--no-prefs`
 ignores it); **Defaults** resets everything.
 
 ![Preferences: colours and keys](screenshots/prefs_colors_key_bindings.png)
@@ -827,7 +841,7 @@ answers that window presets are for CT studies).*
   run the commands, write the file and exit. `wait jobs` waits for background work (builds, Apply,
   isolation), `wait frames N` for N rendered frames.
 - **State dump**: `state.dump [FILE]` (`Ctrl+Shift+D`, default file `$DICOMVIEW_STATE_FILE` or
-  `/tmp/dicomview_state.json`) writes the complete viewer state as JSON: camera, plane, clip, slice,
+  `/tmp/dicomview_state.json`, on Windows in the temporary folder) writes the complete viewer state as JSON: camera, plane, clip, slice,
   tissues with counts and ranges, project, volume rendering, tools, dialogs, counters. The GUI tests
   are written against it.
 - The exit status is non-zero if any command or job failed.
@@ -939,7 +953,8 @@ are described in [config_schema.md](config_schema.md).
   field) has a CUDA and a CPU implementation of every kernel with the same results. CUDA is used only
   when the build has it, a device is present, enough video memory is free and the policy says the GPU is
   faster for that problem size. `dicomproc bench` measures this and writes
-  `~/.config/dicomviewer/compute_policy.json` (`DV_POLICY_FILE`). `--no-gpu` forces the CPU, `--force-gpu`
+  `~/.config/dicomviewer/compute_policy.json`, on Windows
+  `%APPDATA%\dicomviewer\compute_policy.json` (`DV_POLICY_FILE`). `--no-gpu` forces the CPU, `--force-gpu`
   the GPU (tests).
 - **CPU threads** use the performance cores by default (`--cores p|e|all`, `DV_CORES`, `--threads N`); with
   OpenMP the threads are pinned.

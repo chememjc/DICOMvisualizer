@@ -44,6 +44,10 @@ unsigned long long available_memory();   // bytes usable for a volume, 0 if unkn
 
 // Set-up at the start of main(): console output in UTF-8 on Windows.
 void init_program();
+// For the viewer: when started by a double click (working directory is the file system root or the
+// Windows system directory) continue in the home directory; on Windows also hide the console window
+// that was opened only for this program.
+void init_desktop_program();
 
 }  // namespace plat
 }  // namespace dicom

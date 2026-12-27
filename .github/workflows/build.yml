@@ -1,0 +1,255 @@
+name: build
+
+on:
+  push:
+    branches: [master]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+env:
+  VCPKG_TAG: "2026.10.16"
+  VCPKG_PORTS: glfw3 glew zlib libpng gdcm
+  MESA_URL: https://github.com/pal1000/mesa-dist-win/releases/download/26.3.3/mesa3d-26.3.3-release-msvc.7z
+
+jobs:
+  # ------------------------------------------------------------------ text policy and public test data
+  prepare:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0 }
+      - name: Text policy (files and commit messages)
+        run: |
+          python3 tools/check_policy.py
+          python3 tools/check_policy.py --log
+      - name: Public test data
+        id: data
+        uses: actions/cache@v6
+        with:
+          path: testdata
+          key: testdata-${{ hashFiles('tools/testdata_items.json') }}
+          enableCrossOsArchive: true
+      - name: Download the test data
+        if: steps.data.outputs.cache-hit != 'true'
+        run: python3 tools/fetch_testdata.py && python3 tools/fetch_testdata.py --verify
+
+  # ------------------------------------------------------------------ Linux
+  linux:
+    needs: prepare
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache/restore@v6
+        with:
+          path: testdata
+          key: testdata-${{ hashFiles('tools/testdata_items.json') }}
+          enableCrossOsArchive: true
+          fail-on-cache-miss: true
+      - name: Packages
+        run: packaging/linux/install_deps.sh build
+      - name: CUDA compiler
+        run: python3 tools/get_cuda_toolkit.py "$RUNNER_TEMP/cuda"
+      - name: Build
+        run: |
+          export CUDACXX="$RUNNER_TEMP/cuda/bin/nvcc"
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DDV_PORTABLE=ON -DDV_REQUIRE_CUDA=ON
+          cmake --build build
+      - name: Unit and data tests
+        run: ctest --test-dir build -E viewer_cli_gui -j4 --output-on-failure
+      - name: AppImage
+        run: packaging/linux/make_appimage.sh build dist
+      - uses: actions/upload-artifact@v7
+        with: { name: package-linux-x86_64, path: dist/*, if-no-files-found: error }
+      - uses: actions/upload-artifact@v7
+        with: { name: test-tools-linux, path: build/tests/test_viewer_core, if-no-files-found: error, retention-days: 3 }
+
+  linux-cpu-only:
+    needs: prepare
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - run: packaging/linux/install_deps.sh build
+      - name: Build without CUDA, GDCM and OpenMP
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DDV_WITH_CUDA=OFF -DDV_WITH_GDCM=OFF -DDV_WITH_OPENMP=OFF
+          cmake --build build
+      - run: ctest --test-dir build -E viewer_cli_gui -j4 --output-on-failure
+
+  linux-package-test:
+    needs: linux
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, ubuntu-24.04, ubuntu-26.04]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache/restore@v6
+        with:
+          path: testdata
+          key: testdata-${{ hashFiles('tools/testdata_items.json') }}
+          enableCrossOsArchive: true
+          fail-on-cache-miss: true
+      - uses: actions/download-artifact@v8
+        with: { name: package-linux-x86_64, path: dist }
+      - uses: actions/download-artifact@v8
+        with: { name: test-tools-linux, path: tools-bin }
+      - run: packaging/linux/install_deps.sh test
+      - name: CLI and GUI suites on the AppImage
+        run: |
+          chmod +x dist/*.AppImage tools-bin/*
+          ln -s "$(ls "$PWD"/dist/*.AppImage)" dicomview
+          ln -s "$(ls "$PWD"/dist/*.AppImage)" dicomproc
+          ./dicomview --version; ./dicomproc --version
+          export DICOMVIEW="$PWD/dicomview" DICOMPROC="$PWD/dicomproc" TEST_VIEWER_CORE="$PWD/tools-bin/test_viewer_core"
+          export DICOMVIEW_TEST_DICOM="$PWD/testdata/mr_tspine_01" DICOMVIEW_TEST_CT="$PWD/testdata/ct_foot_01"
+          tests/gui/run_all.sh
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: "gui-results-${{ matrix.os }}", path: out/gui_test, retention-days: 7 }
+
+  # ------------------------------------------------------------------ macOS
+  macos:
+    needs: prepare
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-15-intel, arch: x86_64, triplet: x64-osx-release }
+          - { os: macos-15, arch: arm64, triplet: arm64-osx-release }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache/restore@v6
+        with:
+          path: testdata
+          key: testdata-${{ hashFiles('tools/testdata_items.json') }}
+          enableCrossOsArchive: true
+          fail-on-cache-miss: true
+      - name: Tools
+        run: brew install ninja pkgconf coreutils || true
+      - name: Library cache
+        id: vcpkg
+        uses: actions/cache@v6
+        with:
+          path: |
+            vcpkg/installed
+            vcpkg/scripts
+            vcpkg/triplets
+            vcpkg/.vcpkg-root
+          key: vcpkg-${{ matrix.triplet }}-${{ env.VCPKG_TAG }}-${{ hashFiles('packaging/vcpkg-triplets/**', 'packaging/vcpkg-ports/**') }}
+      - name: Libraries
+        if: steps.vcpkg.outputs.cache-hit != 'true'
+        run: packaging/get_vcpkg.sh ${{ matrix.triplet }}
+      - name: Build
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DDV_PORTABLE=ON -DDV_WITH_OPENMP=OFF \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0 -DCMAKE_OSX_ARCHITECTURES=${{ matrix.arch }} \
+            -DCMAKE_TOOLCHAIN_FILE="$PWD/vcpkg/scripts/buildsystems/vcpkg.cmake" \
+            -DVCPKG_TARGET_TRIPLET=${{ matrix.triplet }} -DVCPKG_OVERLAY_TRIPLETS="$PWD/packaging/vcpkg-triplets"
+          cmake --build build
+      - name: Unit and data tests
+        run: ctest --test-dir build -E viewer_cli_gui -j4 --output-on-failure
+      - name: App
+        run: packaging/macos/make_app.sh build dist vcpkg/installed/${{ matrix.triplet }}/share
+      - uses: actions/upload-artifact@v7
+        with: { name: "package-macos-${{ matrix.arch }}", path: dist/*, if-no-files-found: error }
+      - name: CLI and window suites on the packaged app
+        run: |
+          mkdir pkg && ditto -x -k dist/*.zip pkg
+          app="$(ls -d "$PWD"/pkg/*/DICOMvisualizer.app)"
+          export DICOMVIEW="$app/Contents/MacOS/dicomview" DICOMPROC="$app/Contents/MacOS/dicomproc"
+          export TEST_VIEWER_CORE="$PWD/build/tests/test_viewer_core"
+          export DICOMVIEW_TEST_DICOM="$PWD/testdata/mr_tspine_01" DICOMVIEW_TEST_CT="$PWD/testdata/ct_foot_01"
+          "$DICOMVIEW" --headless -v --no-prefs --cmd "echo ok"
+          tests/gui/run_all.sh
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: "gui-results-macos-${{ matrix.arch }}", path: out/gui_test, retention-days: 7 }
+
+  # ------------------------------------------------------------------ Windows
+  windows:
+    needs: prepare
+    runs-on: windows-2022
+    defaults:
+      run: { shell: bash }
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v7
+      - uses: actions/cache/restore@v6
+        with:
+          path: testdata
+          key: testdata-${{ hashFiles('tools/testdata_items.json') }}
+          enableCrossOsArchive: true
+          fail-on-cache-miss: true
+      - name: Library cache
+        id: vcpkg
+        uses: actions/cache@v6
+        with:
+          path: |
+            vcpkg/installed
+            vcpkg/scripts
+            vcpkg/triplets
+            vcpkg/.vcpkg-root
+          key: vcpkg-x64-windows-static-release-${{ env.VCPKG_TAG }}-${{ hashFiles('packaging/vcpkg-triplets/**', 'packaging/vcpkg-ports/**') }}
+      - name: Libraries
+        if: steps.vcpkg.outputs.cache-hit != 'true'
+        run: packaging/get_vcpkg.sh x64-windows-static-release
+      - name: CUDA compiler
+        run: python tools/get_cuda_toolkit.py "$RUNNER_TEMP/cuda"
+      - name: Build
+        shell: cmd
+        run: |
+          for /f "usebackq delims=" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath`) do call "%%i\VC\Auxiliary\Build\vcvars64.bat"
+          set CUDACXX=%RUNNER_TEMP%\cuda\bin\nvcc.exe
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DDV_PORTABLE=ON -DDV_REQUIRE_CUDA=ON -DDV_WITH_OPENMP=OFF -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded -DCMAKE_TOOLCHAIN_FILE=vcpkg/scripts/buildsystems/vcpkg.cmake -DVCPKG_TARGET_TRIPLET=x64-windows-static-release -DVCPKG_OVERLAY_TRIPLETS=%GITHUB_WORKSPACE%/packaging/vcpkg-triplets || exit /b 1
+          cmake --build build || exit /b 1
+      - name: Unit and data tests
+        run: ctest --test-dir build -E viewer_cli_gui -j4 --output-on-failure
+      - name: Zip
+        run: python packaging/windows/make_zip.py build dist vcpkg/installed/x64-windows-static-release/share --cuda
+      - uses: actions/upload-artifact@v7
+        with: { name: package-windows-x64, path: dist/*, if-no-files-found: error }
+      - name: CLI and GUI suites on the packaged programs (software OpenGL)
+        run: |
+          python -m zipfile -e dist/*.zip pkg
+          dir="$(ls -d "$PWD"/pkg/*/)"
+          curl -fsSL --retry 5 -o mesa.7z "$MESA_URL" && 7z x -y -omesa mesa.7z >/dev/null
+          cp mesa/x64/opengl32.dll mesa/x64/libgallium_wgl.dll "$dir"
+          export DICOMVIEW="${dir}dicomview.exe" DICOMPROC="${dir}dicomproc.exe"
+          export TEST_VIEWER_CORE="$PWD/build/tests/test_viewer_core.exe"
+          export DICOMVIEW_TEST_DICOM="$PWD/testdata/mr_tspine_01" DICOMVIEW_TEST_CT="$PWD/testdata/ct_foot_01"
+          "$DICOMVIEW" --headless -v --no-prefs --cmd "echo ok"
+          tests/gui/run_all.sh
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: gui-results-windows, path: out/gui_test, retention-days: 7 }
+
+  # ------------------------------------------------------------------ draft release for a version tag
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [linux, linux-cpu-only, linux-package-test, macos, windows]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { pattern: package-*, path: dist, merge-multiple: true }
+      - name: Create the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          for f in dist/*; do case "$f" in *"$v"*) ;; *) echo "wrong version: $f"; exit 1 ;; esac; done
+          ( cd dist && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt )
+          gh release create "$GITHUB_REF_NAME" dist/* --draft --prerelease --verify-tag \
+            --title "DICOMvisualizer $v (beta)" --notes-file "docs/releases/$v.md"

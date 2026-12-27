@@ -68,7 +68,7 @@ images of the view with a tissue key. It builds and runs on Linux (with CUDA) an
   - describe the change only: no tool names, no generated metadata;
   - no session IDs, no metadata, no Co-Authored-By, Signed-off-by or other trailers;
   - enforced by a `commit-msg` hook.
-- Git: commit each major, independently tested milestone (see phases). Never push.
+- Git: commit each major, independently tested milestone (see phases); push when its tests pass.
 - No patient information in tracked files:
   - Raw DICOM, generated volumes, meshes and local data paths are git-ignored.
   - Data paths go through untracked `local/datasets.json` aliases (`ct_temporal_a`, `ct_iac_b`,
@@ -400,8 +400,8 @@ the viewer command reference [viewer_commands.md](viewer_commands.md) and the fe
   (sync, build, `tests/gui/run_cli_tests.sh` and `tests/gui/run_gui_tests_mac.sh` with real windows and
   real keyboard / mouse input) and copies the logs and screenshots back; results in
   [mac_testing.md](mac_testing.md).
-- There is no CI configuration in the repository; the gcc CPU-only and clang CPU-only builds are manual
-  (`-DDV_WITH_CUDA=OFF`, `CXX=clang++`).
+- CI: `.github/workflows/build.yml` builds, tests and packages Linux, macOS (Intel and Apple silicon) and
+  Windows ([building.md](building.md)). The clang CPU-only build is manual (`-DDV_WITH_CUDA=OFF`, `CXX=clang++`).
 - Isolation runs on the CPU only (fast enough: 0.3-0.5 s for a 38.7 M voxel component).
 - The `isolate_speed` unit test has a 1 s limit on an idle host (best of three runs, run serially by
   ctest); the limit scales with the 1-minute load average above a quarter of the cores, so a busy

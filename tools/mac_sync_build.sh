@@ -33,7 +33,7 @@ remote+=" omp=''; if [ -d /usr/local/opt/libomp ]; then omp='-DOpenMP_ROOT=/usr/
 remote+=" cmake -S . -B build-mac -G Ninja -DCMAKE_BUILD_TYPE=Release \$omp > build-mac.log 2>&1 || { tail -40 build-mac.log; exit 1; };"
 remote+=" cmake --build build-mac >> build-mac.log 2>&1 || { grep -E 'error|warning' build-mac.log | head -60; exit 1; };"
 remote+=" grep -cE 'warning:' build-mac.log | sed 's/^/compiler warnings: /';"
-remote+=" grep -E 'dicomviewer: ' build-mac.log | sort -u;"
+remote+=" grep -E 'DICOMvisualizer' build-mac.log | sort -u;"
 if [ $test_it -eq 1 ]; then
   remote+=" ctest --test-dir build-mac -E 'viewer_cli_gui' --output-on-failure -j8 2>&1 | tail -40;"
 fi

@@ -1,0 +1,8 @@
+#!/bin/sh
+# Starts dicomview; "dicomproc" as the first argument (or as the name of a link to this file) selects
+# the command line tool.
+here="$(dirname "$(readlink -f "$0")")"
+prog=dicomview
+case "$(basename "${ARGV0:-$0}")" in dicomproc*) prog=dicomproc ;; esac
+case "${1:-}" in dicomproc|dicomview) prog="$1"; shift ;; esac
+exec "$here/usr/bin/$prog" "$@"

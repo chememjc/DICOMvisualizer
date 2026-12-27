@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=DICOMvisualizer
+Comment=3D viewer for MRI and CT DICOM studies
+Exec=dicomview %f
+Icon=dicomvisualizer
+Categories=Science;MedicalSoftware;Graphics;
+Terminal=false

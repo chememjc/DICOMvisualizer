@@ -30,3 +30,5 @@ __pycache__/
 dicomview_cache/
 dicomview_state*.json
 .wt/
+vcpkg/
+dist/

@@ -1,6 +1,6 @@
 # Architecture
 
-dicomviewer turns a DICOM study (MR or CT) into a *project*: resampled channels, normalized
+DICOMvisualizer turns a DICOM study (MR or CT) into a *project*: resampled channels, normalized
 channels, a tissue label volume, per-tissue meshes and exports. Two programs share one core
 library:
 
@@ -77,6 +77,7 @@ per-volume offset (`uVmin`) so negative HU are represented exactly.
 | `src/core/codec*`, `jpeg_lossless.*`, `jpeg_baseline.*`, `rle.*` | pixel decoding (built-in lossless JPEG, baseline JPEG, RLE; GDCM fallback in `codec_gdcm.cpp`) |
 | `src/core/series.*`, `stack_load.*` | directory scan, stacks, `load_stack` (multi-frame, tilt, irregular spacing) |
 | `src/core/volume.*`, `vec.*` | volumes, affines, NIfTI / NRRD I/O |
+| `src/core/platform.*` | operating system layer: paths, directories, home / configuration / temporary folders, memory, program start on Linux, macOS and Windows |
 | `src/core/cpu_affinity.*` | P-core / E-core detection, thread pinning, thread pool (`--cores`, `DV_CORES`) |
 | `src/core/json.*`, `minijson.*` | JSON reader / writer |
 | `src/core/modality.*` | stack roles, CT stack choice, study modality, preset auto-selection |

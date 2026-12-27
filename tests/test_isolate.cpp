@@ -190,7 +190,9 @@ static void test_speed() {
         double limit = 1.0;
         double la[1] = {0};
         unsigned nc = std::max(1u, std::thread::hardware_concurrency());
+#ifndef _WIN32
         if (getloadavg(la, 1) == 1 && la[0] > 0.25 * nc) limit *= la[0] / (0.25 * nc);
+#endif
         std::printf("  limit %.2f s (load %.1f, %u cores)\n", limit, la[0], nc);
         CHECK(t < limit);
 #endif

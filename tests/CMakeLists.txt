@@ -11,10 +11,18 @@ foreach(t dicom_parser jpeg_synthetic nifti_roundtrip nrrd_roundtrip affinity jp
 endforeach()
 
 if(TARGET dicomproc)
-  add_test(NAME cli_list COMMAND dicomproc list ${DV_TEST_DICOM_DIR})
+  # any study will do: the public knee MRI when the local study is absent
+  set(_dv_cli_study "${DV_TEST_DICOM_DIR}")
+  if(NOT EXISTS "${_dv_cli_study}")
+    set(_dv_cli_study "${CMAKE_SOURCE_DIR}/testdata/mr_knee_01")
+  endif()
+  add_test(NAME cli_list COMMAND dicomproc list ${_dv_cli_study})
   set_tests_properties(cli_list PROPERTIES PASS_REGULAR_EXPRESSION "stacks;" )
   add_test(NAME cli_help COMMAND dicomproc help convert)
-  add_test(NAME cli_info COMMAND dicomproc info ${DV_TEST_DICOM_DIR})
+  add_test(NAME cli_info COMMAND dicomproc info ${_dv_cli_study})
+  if(NOT EXISTS "${_dv_cli_study}")
+    set_tests_properties(cli_list cli_info PROPERTIES DISABLED TRUE)
+  endif()
 endif()
 
 # ---- DICOM robustness tests (test_dicom.cpp); real-data cases skip (77) when data is absent
@@ -165,6 +173,7 @@ foreach(t seed_cc erosion_split speed roi islands holes edits)
 endforeach()
 # wall-clock requirement (< 1 s): do not share the machine with other tests
 set_tests_properties(isolate_speed PROPERTIES RUN_SERIAL TRUE)
+set_tests_properties(ctbone_real_ct PROPERTIES RUN_SERIAL TRUE)   # has a time limit
 add_executable(test_bone_pipeline test_bone_pipeline.cpp)
 target_link_libraries(test_bone_pipeline PRIVATE dicomcore)
 foreach(t settings policy field_mesh locked_smooth field_band mr_classes post_filter)

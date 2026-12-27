@@ -65,6 +65,8 @@ def main():
             for top in os.listdir(out):
                 merge(os.path.join(out, top), a.dest)
         print("%s %s" % (part, index[part]["version"]))
+    if os.name != "nt" and not os.path.lexists(os.path.join(a.dest, "lib64")):
+        os.symlink("lib", os.path.join(a.dest, "lib64"))   # the directory nvcc.profile refers to
 
 
 if __name__ == "__main__":

@@ -171,5 +171,20 @@ void init_program() {
 #endif
 }
 
+void init_desktop_program() {
+    init_program();
+    std::error_code ec;
+    fs::path cwd = fs::current_path(ec);
+    bool noDir = !ec && cwd == cwd.root_path();
+#ifdef _WIN32
+    char sys[MAX_PATH];
+    UINT n = GetSystemDirectoryA(sys, MAX_PATH);
+    if (n > 0 && n < MAX_PATH && fs::equivalent(cwd, fs::path(sys), ec)) noDir = true;
+    DWORD ids[2];
+    if (GetConsoleProcessList(ids, 2) == 1) FreeConsole();   // no shell shares this console
+#endif
+    if (noDir) fs::current_path(fs::path(home_dir()), ec);
+}
+
 }  // namespace plat
 }  // namespace dicom

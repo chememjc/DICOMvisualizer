@@ -210,7 +210,8 @@ static std::deque<std::string> g_replLines;
 static std::atomic<bool> g_replEof{false};
 
 int main(int argc, char** argv) {
-    dicom::plat::init_program();
+    if (argc <= 1) dicom::plat::init_desktop_program();
+    else dicom::plat::init_program();
     App* ap = new App();
     App& a = *ap;
     g_app = ap;

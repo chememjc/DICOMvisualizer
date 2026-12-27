@@ -85,7 +85,7 @@ def _salt():
 
 
 def load_allow():
-    """Tracked exemptions: lines 'sha256(salt + lowercase value) path'. A denylist entry whose hash is
+    """Exemptions (untracked, local/phi_allow.txt): lines 'sha256(salt + lowercase value) path'. A denylist entry whose hash is
     listed for a path is not reported there (e.g. a public author name in a citation that
     coincides with a name component). Only hashes are stored, never the values."""
     allow = set()

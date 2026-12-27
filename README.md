@@ -1,9 +1,11 @@
-# dicomviewer
+# DICOMvisualizer
 
-dicomviewer opens MRI and CT DICOM studies of any body region, classifies the tissues with editable,
+[![build](https://github.com/chememjc/DICOMvisualizer/actions/workflows/build.yml/badge.svg)](https://github.com/chememjc/DICOMvisualizer/actions/workflows/build.yml)
+
+DICOMvisualizer opens MRI and CT DICOM studies of any body region, classifies the tissues with editable,
 literature-based thresholds, and exports 3D models and annotated images. It consists of an interactive
 OpenGL viewer, `dicomview`, and a command-line processor, `dicomproc`, built on one C++17 core
-library. CUDA is optional. It builds on Linux and macOS.
+library. CUDA is optional. It runs on Linux, macOS and Windows.
 
 ![dicomview: six body regions](docs/screenshots/regions_overview.png)
 
@@ -43,27 +45,26 @@ library. CUDA is optional. It builds on Linux and macOS.
 | ![Volume rendering](docs/screenshots/display_volume_ct_bone.png) | ![Figure](docs/screenshots/viewexport_figure_output.png) |
 | Volume rendering, `ct_bone` transfer function | Multi-panel figure export (lumbar MRI) |
 
+## Download and run
+
+Ready-to-run packages for Linux (AppImage), Windows 11 and macOS (Intel and Apple silicon) are on the
+[releases page](https://github.com/chememjc/DICOMvisualizer/releases). [docs/running.md](docs/running.md)
+explains how to start them on each system, including unsigned programs on macOS and Windows.
+
+CUDA is optional: on Linux and Windows it is used automatically when an NVIDIA GPU is present, otherwise
+the programs run on the processor.
+
+This is beta software and not a medical device. Do not use it for diagnosis.
+
 ## Build
 
-Linux:
-
 ```
-sudo apt install build-essential cmake ninja-build zlib1g-dev libpng-dev libglfw3-dev libglew-dev
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release        # CUDA, OpenMP and GDCM are used when found
-cmake --build build -j16
-```
-
-macOS (Homebrew; CPU only):
-
-```
-brew install cmake ninja glfw glew libpng zlib
-brew install libomp gdcm                               # optional
-cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DOpenMP_ROOT=$(brew --prefix)/opt/libomp
+sudo apt install build-essential cmake ninja-build zlib1g-dev libpng-dev libglfw3-dev libglew-dev libgdcm-dev
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release      # CUDA, OpenMP and GDCM are used when found
 cmake --build build
 ```
 
-See [docs/manual.md](docs/manual.md#2-building-on-linux-and-macos) for the CMake options and the
-macOS remote build script, and [docs/mac_testing.md](docs/mac_testing.md) for testing on macOS.
+[docs/building.md](docs/building.md) covers Linux, macOS, Windows, the options, the tests and the release packages.
 
 ## Quick start
 
@@ -83,6 +84,10 @@ all keys.
 
 ## Documentation
 
+- [docs/running.md](docs/running.md): installing and running the packages on every system
+- [docs/building.md](docs/building.md): building from source, tests, packages and releases
+- [CONTRIBUTING.md](CONTRIBUTING.md): commit, text and privacy rules
+- [CHANGELOG.md](CHANGELOG.md): changes per version
 - [docs/manual.md](docs/manual.md): user manual with screenshots of every feature
 - [docs/cli_reference.md](docs/cli_reference.md): every `dicomproc` command and option
 - [docs/viewer_commands.md](docs/viewer_commands.md): every viewer command, key binding and state field

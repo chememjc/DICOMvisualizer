@@ -2,6 +2,9 @@
 // decimation, normals, label -> mesh extraction.
 #include "mesh.h"
 
+#ifdef _MSC_VER
+#include <intrin.h>
+#endif
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -19,6 +22,15 @@
 #include "proc_util.h"
 
 namespace dicom {
+
+static inline int bit_count(unsigned v) {
+#ifdef _MSC_VER
+    return (int)__popcnt(v);
+#else
+    return __builtin_popcount(v);
+#endif
+}
+
 
 using namespace pu;
 
@@ -216,7 +228,7 @@ static void mc_cpu(const std::vector<float>& f, int nx, int ny, int nz, float is
                         int e = tab[cs * 16 + t];
                         size_t g = (size_t)(k + kEdgeBase[e][2]) * sz + (size_t)(j + kEdgeBase[e][1]) * sy + (i + kEdgeBase[e][0]);
                         int a = kEdgeBase[e][3];
-                        idx[o++] = base[g] + (uint32_t)__builtin_popcount((unsigned)(flags[g] & ((1 << a) - 1)));
+                        idx[o++] = base[g] + (uint32_t)bit_count((unsigned)(flags[g] & ((1 << a) - 1)));
                     }
                 }
     });

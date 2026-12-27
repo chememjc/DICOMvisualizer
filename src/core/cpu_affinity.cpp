@@ -21,6 +21,7 @@ namespace dicom {
 
 namespace {
 
+#ifdef __linux__
 std::vector<int> parse_cpu_list(const std::string& s) {
     std::vector<int> r;
     std::stringstream ss(s);
@@ -46,6 +47,7 @@ bool read_file(const std::string& path, std::string& out) {
     out = ss.str();
     return true;
 }
+#endif
 
 struct Topology {
     std::vector<int> all, perf, eff;

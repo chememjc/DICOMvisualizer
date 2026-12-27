@@ -1,6 +1,6 @@
 # dicomproc command-line reference
 
-`dicomproc` is the command-line tool of dicomviewer. It inspects DICOM studies, builds processed
+`dicomproc` is the command-line tool of DICOMvisualizer. It inspects DICOM studies, builds processed
 projects (channels, tissue labels, meshes), re-classifies them, exports 3D models and label volumes,
 reports tissue composition, and renders figures. It uses the same core library as the viewer
 `dicomview`, so a project built here opens in the viewer and the other way round.
