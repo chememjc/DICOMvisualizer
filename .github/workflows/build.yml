@@ -131,7 +131,9 @@ jobs:
           enableCrossOsArchive: true
           fail-on-cache-miss: true
       - name: Tools
-        run: brew install ninja pkgconf coreutils || true
+        run: |   # both are part of the runner images; Homebrew would build newer versions from source on Intel
+          command -v ninja || brew install ninja
+          command -v pkg-config || brew install pkgconf
       - name: Library cache
         id: vcpkg
         uses: actions/cache@v6

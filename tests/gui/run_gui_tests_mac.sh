@@ -15,7 +15,7 @@
 #      run_cli_tests.sh: projects cache/ ct/ synth/ are reused), DV_TEST_TIMEOUT (seconds per viewer run),
 #      MAC_GUI_SOFTWARE=1 = the viewer uses the slow Apple software renderer (virtual machine without a GPU),
 #      part 1 with coarse volume rays, part 2 skipped,
-#      MAC_GUI_NO_INPUT=1 skips part 2, MAC_GUI_PARTS=1 / 2 runs one part only, MAC_GUI_SERIES_DIR = small DICOM study for the series picker.
+#      MAC_GUI_NO_INPUT=1 skips part 2, MAC_GUI_PARTS=1 / 2 runs one part only, MAC_GUI_SCREEN="W H" = screen size (default: asked), MAC_GUI_SERIES_DIR = small DICOM study for the series picker.
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/../.." && pwd)"
@@ -102,13 +102,18 @@ cat > "$W/prefs.json" <<EOF
 EOF
 
 PARTS="${MAC_GUI_PARTS:-12}"
+# window sizes of part 1 that fit the screen (macOS makes a window smaller than asked otherwise)
+WW=1280; WH=800; RW=1500; RH=900
+SCREEN="${MAC_GUI_SCREEN:-$(osascript -l JavaScript -e "ObjC.import('CoreGraphics'); var b=\$.CGDisplayBounds(\$.CGMainDisplayID()); b.size.width+' '+b.size.height" 2>/dev/null)}"
+if [ "${SCREEN%% *}" -lt $RW ] 2>/dev/null || [ "${SCREEN##* }" -lt $((RH+100)) ] 2>/dev/null; then WW=960; WH=600; RW=1000; RH=640; fi
+echo "   screen $SCREEN points, windows ${WW}x$WH and ${RW}x$RH"
 if [ "${PARTS#*1}" != "$PARTS" ]; then
 # ================================================================ part 1: scripted window sessions
 win_session() { # NAME PATH SCRIPT [extra dicomview args]: one visible window, the script ends with quit
     local name="$1" path="$2" script="$3"; shift 3
     echo "quit" >> "$script"
     if [ -n "${MAC_GUI_SOFTWARE:-}" ]; then { echo "volume.quality 0.25 0.2"; cat "$script"; } > "$script.soft"; script="$script.soft"; fi
-    tmo "$TMO" "$DICOMVIEW" --window --prefs "$W/prefs.json" --size 1280x800 -v "$@" --script "$script" "$path" > "$G/$name.log" 2>&1
+    tmo "$TMO" "$DICOMVIEW" --window --prefs "$W/prefs.json" --size ${WW}x$WH -v "$@" --script "$script" "$path" > "$G/$name.log" 2>&1
     local rc=$?
     kill_viewers
     expect_rc "window session $name (exit code)" 0 $rc
@@ -272,16 +277,16 @@ window.size 900 600
 wait frames 6
 state.dump $G/a_resized.json
 screenshot $G/a_resized.png
-window.size 1500 900
+window.size $RW $RH
 wait frames 6
 state.dump $G/a_resized2.json
 screenshot $G/a_resized2.png
 EOS
 win_session A "$PROJ" "$W/a.txt"
-cat > "$W/a.chk" <<'EOS'
+cat > "$W/a.chk" <<EOS
 real window, GL 4.1 core with GLSL 150, project loaded	a0	not s['render']['headless'] and s['render']['glsl']=='#version 150' and s['project']['has_labels'] and s['render']['gl_version'][:1] in '34'
 HiDPI: framebuffer = window size x scale	a0	s['render']['size'][0]==round(s['render']['window_size'][0]*s['render']['framebuffer_scale']) and s['render']['size'][1]==round(s['render']['window_size'][1]*s['render']['framebuffer_scale'])
-HiDPI: window size is the requested 1280x800	a0	s['render']['window_size'][:2]==[1280,800]
+HiDPI: window size is the requested ${WW}x$WH	a0	s['render']['window_size'][:2]==[$WW,$WH]
 HiDPI: font atlas rasterized at the framebuffer scale (crisp text)	a0	near(s['render']['font_density'],max(1.0,s['render']['framebuffer_scale']),0.01)
 tissue panel	a_dlg_tissues	s['ui']['tissue_panel']
 preferences dialog	a_dlg_prefs	s['ui']['prefs_dialog']
@@ -309,13 +314,13 @@ tiled 6000x4000 export with legend + scale bar + cube	a_view_6k	s['export']['ok'
 plane export with legend, scale bar, orientation	a_view_plane	s['export']['ok'] and s['export']['width']==800
 multi-panel figure	a_fig	s['export']['kind']=='figure' and s['export']['ok'] and s['export']['panels']==4
 window.size 900x600: window and HiDPI framebuffer follow	a_resized	s['render']['window_size'][:2]==[900,600] and s['render']['size'][0]==round(900*s['render']['framebuffer_scale']) and s['render']['size'][1]==round(600*s['render']['framebuffer_scale'])
-window.size 1500x900	a_resized2	s['render']['window_size'][:2]==[1500,900] and s['render']['size'][0]==round(1500*s['render']['framebuffer_scale'])
+window.size ${RW}x$RH	a_resized2	s['render']['window_size'][:2]==[$RW,$RH] and s['render']['size'][0]==round($RW*s['render']['framebuffer_scale'])
 no command errors in session A	a_resized2	s['counters']['errors']==0
 EOS
 chk "$W/a.chk"
 FB=$(jq1 "$G/a0.json" "'%dx%d' % tuple(s['render']['size'][:2])")
 SC=$(jq1 "$G/a0.json" "s['render']['framebuffer_scale']")
-echo "   window 1280x800, framebuffer $FB, scale $SC, GL $(jq1 "$G/a0.json" "s['render']['gl_renderer']+' / '+s['render']['gl_version']")"
+echo "   window ${WW}x$WH, framebuffer $FB, scale $SC, GL $(jq1 "$G/a0.json" "s['render']['gl_renderer']+' / '+s['render']['gl_version']")"
 check "window screenshot = framebuffer size ($FB)" "[ \"\$(wh $G/a_shot.png)\" = \"$FB\" ]"
 n=$(ls "$W/shots"/*.png 2>/dev/null | wc -l | tr -d ' ')
 f=$(ls "$W/shots"/*.png 2>/dev/null | head -1)
@@ -330,7 +335,7 @@ for f in a_start a_vr_label a_vr_int a_vr_mip a_vr_hybrid a_vr_cpu; do
 done
 n=$($IMG diff_count "$G/a_vr_label.png" "$G/a_vr_int.png" "$CROP"); check "label and intensity renderings differ ($n px)" "[ \"${n:-0}\" -gt 10000 ]"
 n=$($IMG diff_count "$G/a_vr_mip.png" "$G/a_vr_int.png" "$CROP"); check "MIP and intensity renderings differ ($n px)" "[ \"${n:-0}\" -gt 10000 ]"
-n=$($IMG color_count "$G/a_bone.png" "100%x100%+0+0" 255 0 0); check "bone outline drawn in red in the window ($n px)" "[ \"${n:-0}\" -gt 50 ]"
+n=$($IMG color_count "$G/a_bone.png" "100%x100%+0+0" 255 0 0); check "bone outline drawn in red in the window ($n px)" "[ \"${n:-0}\" -gt $((50*WW*WH/1024000)) ]"
 for fmt in glb gltf obj ply 3mf; do check "export.model .$fmt re-imports with 2 items" "[ \"\$(model_items $X/m.$fmt)\" = 2 ]"; done
 check "export.model .stl: one file per tissue" "[ \"\$(model_items $X/m_marrow_fatty.stl)\" = 1 ] && [ \"\$(model_items $X/m_csf.stl)\" = 1 ]"
 check "current view PNG = framebuffer size" "[ \"\$(wh $X/v_cur.png)\" = \"$FB\" ]"
